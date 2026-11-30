@@ -42,6 +42,8 @@ export const modules = [
   ["historial", "Mediciones registradas"],
   ["sesiones", "Sesiones de monitoreo"],
   ["campanas", "Campañas experimentales"],
+  ["entrenamiento", "Entrenamiento personalizado"],
+  ["modelos", "Recomendación ambiental"],
   ["transferencias", "Importación y exportación"],
   ["whatsapp", "Notificaciones WhatsApp"],
   ["dispositivo", "Dispositivo y sensores", "M3 3h14v11H3z M6 18h8 M10 14v4"],
@@ -63,13 +65,13 @@ const sections = [
   [
     "oxigeno",
     "Análisis ambiental",
-    ["oxigeno", "clustering", "fisicoquimica", "validacion"],
+    ["oxigeno", "modelos", "clustering", "fisicoquimica", "validacion"],
   ],
   ["anomalias", "Alertas", ["anomalias", "whatsapp"]],
   [
     "historial",
     "Historial",
-    ["historial", "sesiones", "datasets", "campanas", "transferencias"],
+    ["historial", "sesiones", "entrenamiento", "datasets", "campanas", "transferencias"],
   ],
 ];
 

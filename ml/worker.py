@@ -2,6 +2,7 @@
 Modelos originales cargados una sola vez. SQLite mantiene el historial real.
 """
 import sys,json,sqlite3,uuid,csv,io,hashlib,os
+import logging
 from pathlib import Path
 from datetime import datetime,timezone
 ROOT=Path(__file__).resolve().parents[1]
@@ -19,6 +20,10 @@ from datasets import Datasets
 from comparison import Comparison, Models
 from model_flags import enabled_models
 from environment_registry import DEFAULT, REGISTRY
+from collections import deque
+from adaptive import Registry
+from adaptive_campaign import Campaigns
+from adaptive_baseline import apalachicola
 
 def wire(raw,lot):
     # Lista positiva: VOD, referencia OD, humedad y voltajes no pasan al ML.
@@ -101,6 +106,11 @@ def main():
     comparison = Comparison(engine.db, Models(enabled=flags if automatic.get('catboost') else set(), environment=environment))
     models_by_env = {environment: comparison.models}
     datasets = Datasets(engine.db)
+    registry = Registry(engine.db, baseline=apalachicola(comparison.models, environment, REGISTRY["environments"][environment]))
+    ec_type = "specific_25c" if os.getenv("YAKUTORING_EC_SPECIFIC_25C") == "1" else "device_provisional"
+    campaigns = Campaigns(engine.db, ec_type)
+    window = deque(maxlen=15)
+    adaptive = None
     live = None
 
     def with_od(snapshot):
@@ -109,6 +119,7 @@ def main():
             'activeModels': sorted(flags),
             'monitorEnvironment': environment,
             'liveOD': live,
+            'adaptiveOD': adaptive,
             'provisionalEC': od.allow_provisional,
             'experimentalOd': od.snapshot(engine.settings['lotId']),
             'comparison': comparison.snapshot(),
@@ -136,6 +147,19 @@ def main():
                     run['status'] = result['status']
                     run['reason'] = result.get('reason')
                 live = comparison.ingest(row, run)
+                values = [row.get(field) for field in ("temperature", "ph", "conductivity", "pressure")]
+                adaptive = None
+                if all(number(value) for value in values):
+                    if window and (pd.Timestamp(row["at"]) - pd.Timestamp(window[-1][0])).total_seconds() > 900:
+                        window.clear()
+                    window.append((row["at"], values))
+                    try:
+                        adaptive = registry.predict([values for _, values in window], ec_type, advance=True, timestamp=row["at"])
+                        adaptive["at"] = row["at"]
+                        if ec_type == "device_provisional" and not od.allow_provisional:
+                            adaptive["predictionMgL"] = None
+                    except Exception:
+                        logging.exception("Falló la estimación adaptativa")
                 data = with_od(snapshot)
             elif op=='configure':data=with_od(engine.configure(message['settings']))
             elif op=='snapshot':data=with_od(engine.snapshot())
@@ -173,6 +197,26 @@ def main():
                 data = datasets.save(message.get('name'), message.get('origin'), message.get('csv'))
             elif op=='datasets_get':
                 data = datasets.get(message.get('key'), message.get('page'), message.get('search', ''))
+            elif op=='adaptive_models':
+                registry.scan()
+                data = registry.describe()
+            elif op=='adaptive_settings':
+                registry.settings(message.get('action'), message.get('key'))
+                data = registry.describe()
+            elif op=='adaptive_predict':
+                if message.get('conductivity') not in {"specific_25c", "device_provisional"}:
+                    raise ValueError("Identifica el tipo de conductividad en mS/cm.")
+                at = message.get('at')
+                if at is not None and datetime.fromisoformat(at).utcoffset() is None:
+                    raise ValueError("La fecha requiere zona horaria.")
+                registry.scan()
+                data = registry.predict(message.get('rows'), message['conductivity'], timestamp=at)
+            elif op=='campaign_records':
+                data = {"records": campaigns.records(message['session']), **campaigns.job(message['session'])}
+            elif op=='campaign_reference':
+                data = campaigns.reference(message['session'], message.get('row'), message.get('csv'))
+            elif op=='campaign_train':
+                data = campaigns.job(message['session'], start=True)
             else:raise ValueError('Operación ML desconocida')
             print(json.dumps({'id':message['id'],'data':data},allow_nan=False),flush=True)
         except Exception as e:

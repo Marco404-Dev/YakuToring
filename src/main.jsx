@@ -4,6 +4,7 @@ import "./style.css";
 import MLPanel from "./MLPanel.jsx";
 import ExperimentalODPanel from "./ExperimentalODPanel.jsx";
 import CollectionPanel from "./CollectionPanel.jsx";
+import { AdaptiveReading, ModelPanel, TrainingPanel } from "./AdaptivePanels.jsx";
 import ComparisonPanel from "./ComparisonPanel.jsx";
 import Datasets from "./Datasets.jsx";
 import Access, { LinkFlow } from "./Access.jsx";
@@ -1103,6 +1104,11 @@ function App() {
             )}
             {module === "iot" && (
               <>
+                <section className="panel workspace-section">
+                  <h2>Oxígeno disuelto · estimación adaptativa</h2>
+                  <AdaptiveReading result={noData || !state.status.connected ? null : state.ml?.adaptiveOD} />
+                  <p><a href="#modelos">Gestionar selección y consultar perfiles</a></p>
+                </section>
                 {noData && (
                   <div role="status" className="notice">
                     Sin paquetes nuevos durante {stale} segundos. Revisa Sender,
@@ -1316,6 +1322,10 @@ function App() {
                 </section>
               </>
             )}
+            {module === "modelos" && (
+              <ModelPanel api={api} result={noData ? null : state.ml?.adaptiveOD} canManage={isAdmin} />
+            )}
+            {module === "entrenamiento" && canSend && <TrainingPanel api={api} collection={state.collection} />}
             {module === "datasets" && (
               <section className="panel workspace-section">
                 <h2>Fuentes disponibles</h2>
@@ -1525,6 +1535,11 @@ function App() {
             {module === "oxigeno" && (
               <>
                 <OxygenGuide live={liveOD} last={hasPacket ? last : null} />
+                <section className="panel workspace-section">
+                  <h2>Estimación adaptativa</h2>
+                  <AdaptiveReading result={noData ? null : state.ml?.adaptiveOD} />
+                  <p><a href="#modelos">Recomendación ambiental y modelos</a></p>
+                </section>
                 <section className="panel overview-chart">
                   <h2>Tendencia del OD estimado</h2>
                   <p>
