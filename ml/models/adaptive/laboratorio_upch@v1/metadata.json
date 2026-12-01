@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "laboratorio_upch",
+  "version": "v1",
+  "name": "Laboratorio UPCH V1",
+  "environment": "laboratorio",
+  "conductivity": "device_provisional",
+  "status": "experimental",
+  "source": "yakutoring_catboost_demo.zip SHA-256 37ddad84e31f50edc225a1160c9b03a6a1fa783b2124861a4f04e8e80d6417be",
+  "sha256": "a2d96864f590d25d653b90a7754672fa45e81799ba0b5ad37467cc7523765458",
+  "trainedAt": "2026-11-30T03:54:17Z",
+  "validation": "Demostración. Validación científica pendiente. Equivalencia de EC sin comprobar.",
+  "originCounts": {
+    "SINTETICO": 51,
+    "IMPUTADO_ENTRADAS": 25,
+    "ORIGINAL": 18,
+    "IMPUTADO_OD": 6
+  },
+  "configuration": {
+    "allow_writing_files": false,
+    "verbose": 0,
+    "iterations": 300,
+    "thread_count": 2,
+    "loss_function": "RMSE",
+    "l2_leaf_reg": 5,
+    "depth": 3,
+    "random_seed": 42,
+    "learning_rate": 0.03
+  }
+}

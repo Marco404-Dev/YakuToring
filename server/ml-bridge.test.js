@@ -90,6 +90,17 @@ test(
         value: 7.2,
       });
       assert.equal(paired.experimentalOd.latest.od_referencia_mg_l, 7.2);
+      const catalog = await ml.request("adaptive_models");
+      const upch = catalog.models.find((model) => model.id === "laboratorio_upch");
+      assert.equal(upch.status, "experimental");
+      const reading = { rows: [[24, 7, 2, 999]], conductivity: "device_provisional" };
+      const automatic = await ml.request("adaptive_predict", reading);
+      assert.notEqual(automatic.recommended, upch.key);
+      await ml.request("adaptive_settings", { action: "select", key: upch.key });
+      const manual = await ml.request("adaptive_predict", reading);
+      assert.equal(manual.selected.key, upch.key);
+      assert.equal(manual.ranking.find((row) => row.key === upch.key).predictionMgL, manual.predictionMgL);
+      assert.ok(Math.abs(manual.predictionMgL - 8.092598471570232) < 1e-8);
     } finally {
       const exited = new Promise((resolve) => ml.child.once("exit", resolve));
       ml.close();

@@ -7,6 +7,15 @@
       "regulatoryProfile": "E3",
       "availability": "provisional",
       "validation": "Validación local pendiente",
+      "adaptiveBaseline": {
+        "id": "apalachicola_bay",
+        "version": "catboost-07",
+        "name": "Apalachicola Bay · CatBoost 07",
+        "environment": "estuario con humedales",
+        "source": "CatBoost 07 y referencia histórica NOAA Florida del repositorio",
+        "trainedAt": "Fecha de entrenamiento sin confirmar",
+        "validation": "Línea base histórica. Validación de campo local pendiente"
+      },
       "dataset": {
         "name": "NOAA NERRS SWMP",
         "geography": "Florida, EE. UU.",

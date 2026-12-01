@@ -4,6 +4,8 @@ import "./style.css";
 import MLPanel from "./MLPanel.jsx";
 import ExperimentalODPanel from "./ExperimentalODPanel.jsx";
 import CollectionPanel from "./CollectionPanel.jsx";
+import { AdaptiveReading, ModelPanel, TrainingPanel } from "./AdaptivePanels.jsx";
+import HomeDashboard from "./HomeDashboard.jsx";
 import ComparisonPanel from "./ComparisonPanel.jsx";
 import Datasets from "./Datasets.jsx";
 import Access, { LinkFlow } from "./Access.jsx";
@@ -18,7 +20,6 @@ import {
   sectionName,
   Sidebar,
   Statistics,
-  Summary,
   modules,
   route,
   useReference,
@@ -29,7 +30,6 @@ import {
   Guidance,
   Help,
   OxygenGuide,
-  ReadingsGuide,
   Status,
 } from "./Guidance.jsx";
 import { connectionStatus } from "./interpretation.js";
@@ -729,7 +729,7 @@ function App() {
         <Sidebar page={module} onLogout={() => signOut()} />
         <div className="workspace-content">
           <header className="workspace-topbar">
-            <span className="workspace-location">{sectionName(module)}</span>
+            <span className="workspace-location">{module === "resumen" ? "YakuToring" : sectionName(module)}</span>
             <Status tone={deviceTone}>{deviceLabel}</Status>
             {connectionButton}
             <a
@@ -777,9 +777,6 @@ function App() {
             <div className="intro">
               <div>
                 <h1>{modules.find(([id]) => id === module)?.[1]}</h1>
-                {module === "resumen" && (
-                  <p>Telemetría, perfiles ambientales y oxígeno disuelto.</p>
-                )}
               </div>
               <div className="live">
                 <i className={online ? "on" : ""} />
@@ -793,7 +790,6 @@ function App() {
               "validacion",
               "datasets",
               "iot",
-              "resumen",
             ].includes(module) && (
               <details
                 className="panel guidance"
@@ -854,8 +850,7 @@ function App() {
                 )}
               </details>
             )}
-            {(["iot", "oxigeno"].includes(module) ||
-              (module === "resumen" && hasPacket)) && (
+            {["iot", "oxigeno", "clustering"].includes(module) && (
               <ReferenceStrip
                 profile={profile}
                 setProfile={chooseProfile}
@@ -892,70 +887,19 @@ function App() {
                 </button>
               </div>
             )}
-            {module === "resumen" && !state.status.connected && (
-              <Guidance
-                title="Conecta tu dispositivo para comenzar"
-                action={
-                  hasPacket && !noData
-                    ? "Abre el monitoreo para ver la serie o guardar una sesión."
-                    : "Enciende el Sender y conecta el Heltec Receiver por USB al equipo que ejecuta YakuToring."
-                }
-              >
-                {connectionButton}
-                {module === "resumen" && (
-                  <button onClick={() => setHelpOpen(true)}>
-                    Ver guía de inicio
-                  </button>
-                )}
-              </Guidance>
-            )}
             {module === "resumen" && (
-              <>
-                <Guidance title="Observatorio acuático">
-                  <p>
-                    {hasPacket
-                      ? noData
-                        ? "Se muestran las últimas lecturas de la sesión. El enlace dejó de entregar paquetes."
-                        : "El Receiver está entregando mediciones. Las comparaciones usan el historial reciente de esta sesión."
-                      : "Aquí encontrarás las mediciones de tu estación y su interpretación."}
-                  </p>
-                </Guidance>
-                <Summary
-                  live={liveOD}
-                  rows={rows}
-                  last={last}
-                  state={state}
-                  events={attention}
-                  compact
-                  chart={(chartRows, sensor) => (
-                    <Chart rows={chartRows} sensor={sensor} />
-                  )}
-                />
-                {rows.length > 0 && (
-                  <details>
-                    <summary>Interpretación de las mediciones</summary>
-                    <ReadingsGuide rows={rows} />
-                  </details>
-                )}
-                <Guidance title="Situaciones que requieren atención">
-                  <p>
-                    {attention.length
-                      ? `${attention.length} hallazgos en la ventana reciente. Revisa las lecturas y su posible origen.`
-                      : rows.length < 13
-                        ? "Se necesitan más mediciones para identificar cambios en la sesión."
-                        : "La revisión de la ventana reciente no detectó eventos."}
-                  </p>
-                  <a href="#anomalias">Revisar alertas</a>
-                </Guidance>
-                <Guidance title="Accesos rápidos">
-                  <nav className="controls">
-                    <a href="#iot">Monitoreo en tiempo real</a>
-                    <a href="#oxigeno">Oxígeno disuelto</a>
-                    <a href="#clustering">Perfiles ambientales</a>
-                    <a href="#datasets">Exportar mediciones</a>
-                  </nav>
-                </Guidance>
-              </>
+              <HomeDashboard
+                api={api}
+                online={online}
+                receiving={online && state.status.connected && hasPacket && !noData}
+                last={last}
+                live={run}
+                adaptive={
+                  online && state.status.connected && hasPacket && !noData &&
+                  state.ml?.adaptiveOD?.at === last?.at ? state.ml.adaptiveOD : null
+                }
+                attention={attention}
+              />
             )}
             {connectionOpen && (
               <Dialog
@@ -1103,6 +1047,11 @@ function App() {
             )}
             {module === "iot" && (
               <>
+                <section className="panel workspace-section">
+                  <h2>Oxígeno disuelto · estimación adaptativa</h2>
+                  <AdaptiveReading result={noData || !state.status.connected ? null : state.ml?.adaptiveOD} />
+                  <p><a href="#modelos">Gestionar selección y consultar perfiles</a></p>
+                </section>
                 {noData && (
                   <div role="status" className="notice">
                     Sin paquetes nuevos durante {stale} segundos. Revisa Sender,
@@ -1316,6 +1265,10 @@ function App() {
                 </section>
               </>
             )}
+            {module === "modelos" && (
+              <ModelPanel api={api} result={noData ? null : state.ml?.adaptiveOD} canManage={isAdmin} />
+            )}
+            {module === "entrenamiento" && canSend && <TrainingPanel api={api} collection={state.collection} />}
             {module === "datasets" && (
               <section className="panel workspace-section">
                 <h2>Fuentes disponibles</h2>
@@ -1525,6 +1478,11 @@ function App() {
             {module === "oxigeno" && (
               <>
                 <OxygenGuide live={liveOD} last={hasPacket ? last : null} />
+                <section className="panel workspace-section">
+                  <h2>Estimación adaptativa</h2>
+                  <AdaptiveReading result={noData ? null : state.ml?.adaptiveOD} />
+                  <p><a href="#modelos">Recomendación ambiental y modelos</a></p>
+                </section>
                 <section className="panel overview-chart">
                   <h2>Tendencia del OD estimado</h2>
                   <p>

@@ -96,11 +96,23 @@ export class Collection {
       if (migrate) this.db.exec("ROLLBACK");
       throw error;
     }
+    const existing = this.db.prepare("PRAGMA table_info(collection_sessions)").all();
+    for (const [column, definition] of [
+      ["interval_seconds", "INTEGER NOT NULL DEFAULT 0"],
+      ["discarded", "INTEGER NOT NULL DEFAULT 0"],
+      ["reference_source", "TEXT"],
+    ]) {
+      if (!existing.some((field) => field.name === column))
+        this.db.exec(`ALTER TABLE collection_sessions ADD COLUMN ${column} ${definition}`);
+    }
     this.insert = this.db.prepare(`
       INSERT INTO collection_samples
       SELECT id, count + 1, ?, ?, ?, ?, ?, ?, ?, ?
       FROM collection_sessions
       WHERE status = 'active' AND count < target
+        AND (interval_seconds = 0 OR count = 0 OR
+             (julianday(?) - julianday((SELECT at FROM collection_samples
+              WHERE session_id=collection_sessions.id AND number=count))) * 86400 + 0.0001 >= interval_seconds)
       ON CONFLICT(session_id, sequence) DO NOTHING
     `);
   }
@@ -111,6 +123,7 @@ export class Collection {
         `
       SELECT id, created_at AS createdAt, ended_at AS endedAt, status, count,
         target,name,location,depth,notes,ecosystem,
+        discarded, interval_seconds AS intervalSeconds, reference_source AS referenceSource,
         (SELECT MIN(at) FROM collection_samples WHERE session_id=collection_sessions.id) AS firstSample,
         (SELECT MAX(at) FROM collection_samples WHERE session_id=collection_sessions.id) AS lastSample
       FROM collection_sessions ORDER BY id DESC
@@ -121,7 +134,11 @@ export class Collection {
   }
 
   start(options = {}) {
-    const { target = COLLECTION_LIMIT, depth = null } = options ?? {};
+    const { target = COLLECTION_LIMIT, depth = null, intervalSeconds = 0, referenceSource = null } = options ?? {};
+    if (!Number.isSafeInteger(intervalSeconds) || intervalSeconds < 0 || intervalSeconds > 86400)
+      throw new Error("Intervalo de muestreo inválido.");
+    if (referenceSource !== null && !["sonda", "csv", "sensor_futuro"].includes(referenceSource))
+      throw new Error("Fuente de OD inválida.");
     if (!Number.isSafeInteger(target) || target < 1 || target > COLLECTION_MAX)
       throw new Error(
         `La cantidad debe ser un entero entre 1 y ${COLLECTION_MAX}.`,
@@ -140,11 +157,11 @@ export class Collection {
     const result = this.db
       .prepare(
         `
-      INSERT INTO collection_sessions(created_at, status,target,depth,name,location,notes,ecosystem)
-      VALUES (?, 'active',?,?,?,?,?,?) ON CONFLICT DO NOTHING
+      INSERT INTO collection_sessions(created_at, status,target,depth,name,location,notes,ecosystem,interval_seconds,reference_source)
+      VALUES (?, 'active',?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING
     `,
       )
-      .run(new Date().toISOString(), target, depth, ...fields);
+      .run(new Date().toISOString(), target, depth, ...fields, intervalSeconds, referenceSource);
     if (!result.changes)
       throw new Error("Ya hay una sesión de recolección activa.");
     return Number(result.lastInsertRowid);
@@ -194,7 +211,11 @@ export class Collection {
   }
 
   accept(row) {
-    if (!valid(row)) return null;
+    if (!valid(row)) {
+      if (["DATA", "YK"].includes(row.format))
+        this.db.prepare("UPDATE collection_sessions SET discarded=discarded+1 WHERE status='active'").run();
+      return null;
+    }
     const captureId = randomUUID();
     const { changes } = this.insert.run(
       captureId,
@@ -204,7 +225,8 @@ export class Collection {
       row.ph,
       row.conductivity,
       row.pressure,
-      ecStatus,
+      process.env.YAKUTORING_EC_SPECIFIC_25C === "1" ? "specific_25c" : ecStatus,
+      row.at,
     );
     return changes ? captureId : null;
   }

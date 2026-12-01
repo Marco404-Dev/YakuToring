@@ -29,7 +29,8 @@ const app = express();
 app.disable("x-powered-by");
 const parseJson = express.json({ limit: "16kb" });
 app.use((req, res, next) =>
-  req.path === webhookPath ? next() : parseJson(req, res, next),
+  req.path === webhookPath || /^\/api\/adaptive\/campaigns\/\d+\/reference$/.test(req.path)
+    ? next() : parseJson(req, res, next),
 );
 const permissions = installSecurity(app, root, portNumber);
 app.use("/api", permissions.sender);
@@ -49,6 +50,23 @@ app.get("/healthz", (_, res) =>
   }),
 );
 await installEnvironmentRoutes(app, root, permissions, ml);
+app.get("/api/adaptive/models", async (_, res) => res.json(await ml.request("adaptive_models")));
+app.post("/api/adaptive/models", permissions.admin, async (req, res) =>
+  res.json(await ml.request("adaptive_settings", { action: req.body?.action, key: req.body?.key })));
+app.post("/api/adaptive/predict", async (req, res) =>
+  res.json(await ml.request("adaptive_predict", {
+    rows: req.body?.rows, conductivity: req.body?.conductivity, at: req.body?.at,
+  })));
+for (const [method, suffix, operation, handlers] of [
+  ["get", "", "campaign_records", []],
+  ["post", "/reference", "campaign_reference", [express.json({ limit: "1mb" })]],
+  ["post", "/train", "campaign_train", []],
+]) {
+  app[method](`/api/adaptive/campaigns/:id${suffix}`, ...handlers, async (req, res) => {
+    const session = collectionId(req);
+    res.json(await ml.request(operation, { session, row: req.body?.row, csv: req.body?.csv, transfer: req.body?.transfer }));
+  });
+}
 let serial,
   busy = false,
   buffer = "",

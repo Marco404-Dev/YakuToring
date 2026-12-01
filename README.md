@@ -14,6 +14,10 @@ La [guía de arquitectura y metodología](OBSERVATORIO.md) describe el respaldo,
 
 ## Oxígeno disuelto estimado · EXPERIMENTAL
 
+**Recomendación ambiental** reúne el registro de versiones, la selección automática o manual y la evidencia de evaluación. **Entrenamiento personalizado**, en Historial, vincula el OD de una sonda con capturas de campaña y entrena CatBoost en segundo plano. [Arquitectura, formatos e incorporación de nuevos modelos](INTEGRACION_NUEVOS_MODELOS.md).
+
+El **Selector Inteligente de Ecosistemas** compara los modelos NOAA de Rookery Bay y Jobos Bay cuando la entrada corresponde a EC específica a 25 °C. **Adaptación a nuevos ecosistemas** compara entrenamiento local con continuación de un CatBoost NOAA cuando las capturas locales incluyen EC específica verificada y suficientes grupos independientes. La sonda física mide OD directamente. El sensor virtual estima OD mediante temperatura, pH y EC, y en algunos modelos presión. [Resultados NOAA, descarga y reproducción](RESULTADOS_SWMP.md).
+
 ### Comparación de cuatro modelos y sonda
 
 El panel **Comparación experimental de modelos de oxígeno disuelto** muestra CatBoost, MLP PyTorch, híbrido ponderado 55/45 y Stacking Ridge para el mismo paquete. Consulta [la guía de comparación](ml/COMPARACION.md) para el registro de muestras, la referencia de laboratorio, las unidades, los endpoints y las pruebas.

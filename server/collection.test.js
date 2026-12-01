@@ -13,6 +13,27 @@ const lines = (csv) =>
     .split("\r\n")
     .map((line) => line.split(","));
 
+test("la campaña conserva su fuente, intervalos y recuento de descartes", (t) => {
+  const collection = new Collection(":memory:");
+  t.after(() => collection.db.close());
+  collection.start({ target: 2, intervalSeconds: 10, referenceSource: "csv" });
+  const row = {
+    format: "DATA", temperature: 24, ph: 7, conductivity: 2, pressure: 1001,
+  };
+  const capture = (packet, seconds, rest = {}) => collection.accept({
+    ...row, packet, at: new Date(Date.UTC(2026, 0, 1, 0, 0, seconds)).toISOString(), ...rest,
+  });
+  assert.ok(capture(1, 0));
+  assert.equal(capture(2, 9), null);
+  assert.equal(capture(3, 10, { ph: null }), null);
+  assert.ok(capture(4, 10));
+  const session = collection.snapshot().sessions[0];
+  assert.equal(session.referenceSource, "csv");
+  assert.equal(session.intervalSeconds, 10);
+  assert.equal(session.discarded, 1);
+  assert.equal(session.status, "complete");
+});
+
 test("sesiones persistentes: recepción LoRa, duplicados, pausa, reconexión y límite de 100", (t) => {
   // Tramas sintéticas y base aislada. El servidor operativo nunca recibe estas filas.
   const folder = mkdtempSync(join(tmpdir(), "yakutoring-collection-test-"));

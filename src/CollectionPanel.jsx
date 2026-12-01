@@ -93,6 +93,7 @@ export default function CollectionPanel({
               action("start", {
                 ...fields,
                 target: Number(preset === "custom" ? custom : preset),
+                intervalSeconds: Number(fields.intervalSeconds),
                 depth: fields.depth === "" ? null : Number(fields.depth),
               });
             }}
@@ -104,7 +105,7 @@ export default function CollectionPanel({
                   value={preset}
                   onChange={(event) => setPreset(event.target.value)}
                 >
-                  {[25, 50, 100, 200, 500, 1000].map((n) => (
+                  {[25, 50, 100, 200, 400, 500, 1000, 2000].map((n) => (
                     <option key={n}>{n}</option>
                   ))}
                   <option value="custom">Personalizada</option>
@@ -124,6 +125,18 @@ export default function CollectionPanel({
                   />
                 </label>
               )}
+              <label>
+                Intervalo mínimo (s)
+                <input name="intervalSeconds" type="number" min="0" max="86400" defaultValue="0" />
+              </label>
+              <label>
+                Fuente de OD de referencia
+                <select name="referenceSource" defaultValue="sonda">
+                  <option value="sonda">Sonda de referencia</option>
+                  <option value="csv">CSV de OD medido</option>
+                  <option value="sensor_futuro" disabled>Sensor físico (integración futura)</option>
+                </select>
+              </label>
               <label>
                 Nombre
                 <input name="name" maxLength={120} />
@@ -204,6 +217,10 @@ export default function CollectionPanel({
               .join(" · ")}
           </p>
           {selected.notes && <p>{selected.notes}</p>}
+          <p>Válidas {selected.count} · Descartadas {selected.discarded ?? 0} · Última lectura{" "}
+            {selected.lastSample ? new Date(selected.lastSample).toLocaleString("es-PE", { timeZone: "America/Lima" }) : "Pendiente"}.
+            {" "}<a href="#entrenamiento">Registrar OD y entrenar</a>
+          </p>
           <p>
             Tiempo transcurrido:{" "}
             {Math.max(
