@@ -4,6 +4,33 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
+test("el selector distingue predicción exploratoria, error histórico y representatividad", async () => {
+  const vite = await createServer({
+    configFile: false,
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false, watch: null },
+  });
+  try {
+    const { AdaptiveReading } = await vite.ssrLoadModule("/src/AdaptivePanels.jsx");
+    const jobos = {
+      key: "jobos@v1", name: "Jobos Bay", status: "evaluated", compatibility: 74,
+      predictionMgL: 6.3, globalMae: 0.8, ood: false, localMae: null,
+    };
+    const markup = renderToStaticMarkup(React.createElement(AdaptiveReading, {
+      compare: true, result: { selected: jobos, recommended: jobos.key, predictionMgL: 6.3,
+        ranking: [jobos, { ...jobos, key: "rookery@v1", name: "Rookery Bay", status: "experimental", ood: true }],
+        window: 12 },
+    }));
+    assert.match(markup, /Evaluado históricamente/);
+    assert.match(markup, /Experimental/);
+    assert.match(markup, /Fuera de distribución/);
+    assert.match(markup, /6\.300 mg\/L estimados/);
+    assert.match(markup, /Error local no disponible/);
+  } finally {
+    await vite.close();
+  }
+});
+
 test("el panel muestra OD experimental, unidades y MAE solo con pares", async () => {
   const vite = await createServer({
     configFile: false,

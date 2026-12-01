@@ -225,7 +225,7 @@ export class Collection {
       row.ph,
       row.conductivity,
       row.pressure,
-      ecStatus,
+      process.env.YAKUTORING_EC_SPECIFIC_25C === "1" ? "specific_25c" : ecStatus,
       row.at,
     );
     return changes ? captureId : null;

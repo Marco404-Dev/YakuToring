@@ -64,7 +64,7 @@ for (const [method, suffix, operation, handlers] of [
 ]) {
   app[method](`/api/adaptive/campaigns/:id${suffix}`, ...handlers, async (req, res) => {
     const session = collectionId(req);
-    res.json(await ml.request(operation, { session, row: req.body?.row, csv: req.body?.csv }));
+    res.json(await ml.request(operation, { session, row: req.body?.row, csv: req.body?.csv, transfer: req.body?.transfer }));
   });
 }
 let serial,

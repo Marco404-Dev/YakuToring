@@ -31,10 +31,10 @@ class Campaigns:
     def records(self, session):
         if not self.db.execute("SELECT 1 FROM collection_sessions WHERE id=?", (session,)).fetchone():
             raise ValueError("Campaña desconocida.")
-        keys = ["capture_id", "at", *FEATURES, TARGET, "observed_at", "group", "source"]
+        keys = ["capture_id", "at", *FEATURES, TARGET, "observed_at", "group", "source", "ec_status"]
         return [dict(zip(keys, row)) for row in self.db.execute("""
             SELECT s.capture_id,s.at,s.temperature,s.ph,s.conductivity,s.pressure,
-                   r.od,r.observed_at,r.sample_group,r.source
+                   r.od,r.observed_at,r.sample_group,r.source,s.ec_status
             FROM collection_samples s LEFT JOIN campaign_reference r USING(capture_id)
             WHERE s.session_id=? ORDER BY s.number
         """, (session,))]
@@ -73,7 +73,7 @@ class Campaigns:
             self.db.executemany("INSERT OR REPLACE INTO campaign_reference VALUES (?,?,?,?,?)", values)
         return {"saved": len(values)}
 
-    def job(self, session, start=False):
+    def job(self, session, start=False, transfer=None):
         if self.future is not None and self.future.done():
             try:
                 status, result = "complete", self.future.result()
@@ -91,13 +91,19 @@ class Campaigns:
                 "SELECT name,ecosystem,target FROM collection_sessions WHERE id=?", (session,)).fetchone()
             if len(rows) < target or len({row["group"] for row in rows}) < 10:
                 raise ValueError("Completa el objetivo con OD de referencia y al menos 10 grupos independientes.")
+            ec_status = {row["ec_status"] for row in rows}
+            if len(ec_status) != 1:
+                raise ValueError("Las capturas mezclan protocolos de conductividad.")
+            conductivity = "specific_25c" if ec_status == {"specific_25c"} else "device_provisional"
+            if transfer and (conductivity != "specific_25c" or self.conductivity != "specific_25c"):
+                raise ValueError("La adaptación NOAA requiere capturas con EC específica a 25 °C verificada.")
             self.job_id = uuid.uuid4().hex
             with self.db:
                 self.db.execute("INSERT INTO adaptive_jobs VALUES (?,?,'running',NULL)", (self.job_id, session))
             self.future = self.executor.submit(
                 train, pd.DataFrame(rows).assign(origin="measured"), storage(), model_id=f"campaign-{session}",
                 version=self.job_id, name=name or f"Campaña {session}", environment=ecosystem or "personalizado",
-                source=f"Campaña SQLite {session}", conductivity=self.conductivity)
+                source=f"Campaña SQLite {session}", conductivity=conductivity, transfer=transfer)
         row = self.db.execute(
             "SELECT id,status,result FROM adaptive_jobs WHERE session=? ORDER BY rowid DESC LIMIT 1", (session,)).fetchone()
         return {"job": {"id": row[0], "status": row[1], "result": json.loads(row[2]) if row[2] else None}

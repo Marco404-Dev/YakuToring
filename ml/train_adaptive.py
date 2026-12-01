@@ -11,7 +11,7 @@ import pandas as pd
 from catboost import CatBoostRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-from adaptive import FEATURES, SCHEMA, TARGET, checksum, identifier, profile, publish, storage, write_json
+from adaptive import FEATURES, SCHEMA, TARGET, UNITS, checksum, identifier, profile, publish, storage, write_json
 
 BOUNDS = [(-55, 125), (0, 14), (0, 1000), (.01, 2000), (0, 50)]
 NOAA = dict(zip(["Temp", "pH", "SpCond", "BP", "DO_mgl"], [*FEATURES, TARGET]))
@@ -81,21 +81,25 @@ def prepare_noaa(frame, timezone_name, ec_unit, water_station=None, met_station=
     return result
 
 
-def train(frame, destination, *, model_id, version, name, environment, source, conductivity, noaa=False):
+def train(frame, destination, *, model_id, version, name, environment, source, conductivity,
+          noaa=False, transfer=None):
     identifier(model_id)
     identifier(version)
     frame = frame.copy()
-    required = [*FEATURES, TARGET, "origin", "group", "at"] + (["year"] if noaa else [])
+    features = FEATURES[:3] if transfer else FEATURES
+    required = [*features, TARGET, "origin", "group", "at"] + (["year"] if noaa else [])
     if not set(required) <= set(frame.columns):
         raise ValueError("Faltan columnas del esquema de entrenamiento.")
     frame["at"] = pd.to_datetime(frame["at"], utc=True, errors="coerce", format="mixed")
     approved = frame["origin"].eq("measured") & frame["at"].notna()
     approved &= frame["group"].notna() & frame["group"].astype(str).str.strip().ne("")
-    for field, (lower, upper) in zip([*FEATURES, TARGET], BOUNDS):
+    bounds = dict(zip([*FEATURES, TARGET], BOUNDS))
+    for field in [*features, TARGET]:
+        lower, upper = bounds[field]
         frame[field] = pd.to_numeric(frame[field], errors="coerce")
         approved &= frame[field].between(lower, upper)
-    clean = frame.loc[approved].drop_duplicates(subset=["group", "at", *FEATURES, TARGET])
-    fields = [*FEATURES, TARGET]
+    clean = frame.loc[approved].drop_duplicates(subset=["group", "at", *features, TARGET])
+    fields = [*features, TARGET]
     if noaa:
         # Keep multiple conditions within a day for training. Evaluation reports
         # one representative vector per day so dense sampling does not inflate n.
@@ -110,26 +114,36 @@ def train(frame, destination, *, model_id, version, name, environment, source, c
         if len(groups) < 10:
             raise ValueError("Se requieren al menos 10 grupos independientes con OD medido.")
         split = len(groups) - max(3, len(groups) // 5)
-        training, evaluation = groups.iloc[:split], groups.iloc[split:]
-        validation = additional = groups.iloc[:0]
+        evaluation = groups.iloc[split:]
+        validation_count = max(3, len(groups) // 5) if transfer else 0
+        training, validation = groups.iloc[:split-validation_count], groups.iloc[split-validation_count:split]
+        additional = groups.iloc[:0]
+        if transfer and len(groups) < 15:
+            raise ValueError("La comparación por adaptación requiere al menos 15 grupos independientes.")
     if len(training) < 7 or len(evaluation) < 3 or (noaa and len(validation) < 3):
         raise ValueError("Cobertura insuficiente en entrenamiento, validación o evaluación independiente.")
-    if training[TARGET].nunique() < 2 or not any(training[field].nunique() > 1 for field in FEATURES):
+    if training[TARGET].nunique() < 2 or not any(training[field].nunique() > 1 for field in features):
         raise ValueError("Variabilidad insuficiente en OD o en los predictores.")
     candidates = [(3, 200), (5, 350)] if noaa else [(3, 150)]
     baseline = float(training[TARGET].median())
     models = []
-    for depth, iterations in candidates:
+    strategies = [(f"local_depth_{depth}", depth, iterations, None) for depth, iterations in candidates]
+    if transfer:
+        strategies.append(("noaa_adaptation", 3, 80, transfer[1]))
+    for strategy, depth, iterations, initial in strategies:
         model = CatBoostRegressor(depth=depth, iterations=iterations, learning_rate=.05, l2_leaf_reg=5,
                                   random_seed=42, verbose=False, allow_writing_files=False, thread_count=2)
-        model.fit(training[FEATURES], training[TARGET])
-        score = mean_absolute_error(validation[TARGET], model.predict(validation[FEATURES])) if noaa else 0
-        models.append((score, model))
-    model = min(models, key=lambda pair: pair[0])[1]
+        options = {"init_model": initial}
+        if len(validation):
+            options.update(eval_set=(validation[features], validation[TARGET]), early_stopping_rounds=25)
+        model.fit(training[features], training[TARGET], **options)
+        score = mean_absolute_error(validation[TARGET], model.predict(validation[features])) if len(validation) else 0
+        models.append((score, model, strategy))
+    _, model, strategy = min(models, key=lambda pair: pair[0])
 
-    def evaluate(data):
+    def evaluate(data, estimator=model):
         observed = data[TARGET]
-        predicted = model.predict(data[FEATURES], thread_count=2)
+        predicted = estimator.predict(data[features], thread_count=2)
         return predicted, {"n": len(data), "mae": mean_absolute_error(observed, predicted),
                            "rmse": float(np.sqrt(mean_squared_error(observed, predicted))),
                            "r2": r2_score(observed, predicted) if observed.nunique() > 1 else None,
@@ -143,6 +157,10 @@ def train(frame, destination, *, model_id, version, name, environment, source, c
         metrics["validation"] = evaluate(validation)[1]
     if len(additional):
         metrics["evaluation2026"] = evaluate(additional)[1]
+    if transfer:
+        metrics["transfer"] = {"base": transfer[0], "selectedByValidation": strategy, "candidates": [
+            {"strategy": kind, "validationMae": loss, "test": evaluate(evaluation, candidate)[1]}
+            for loss, candidate, kind in models]}
     # Scientific/operational promotion requires independent review.
     destination.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination) as temporary:
@@ -152,12 +170,13 @@ def train(frame, destination, *, model_id, version, name, environment, source, c
         write_json(directory / "metadata.json", {
             "format": 1, "id": model_id, "version": version, "name": name, "environment": environment,
             "source": source, "conductivity": conductivity, "status": "experimental",
+            "features": features,
             "trainedAt": datetime.now(timezone.utc).isoformat(), "sha256": checksum(directory / "model.cbm"),
             "configuration": model.get_params(), "validation": "Revisión científica pendiente",
         })
-        write_json(directory / "feature_schema.json", SCHEMA)
+        write_json(directory / "feature_schema.json", {**SCHEMA, "features": dict(zip(features, UNITS))})
         write_json(directory / "metrics.json", metrics)
-        environment_profile = profile(training[FEATURES])
+        environment_profile = profile(training[features])
         if noaa:
             for field, label in (("Sal", "salinity_psu"), ("Depth", "depth_m")):
                 if field in clean:

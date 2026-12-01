@@ -68,7 +68,7 @@ class AdaptiveTest(unittest.TestCase):
             CREATE TABLE collection_sessions (id INTEGER, name TEXT, ecosystem TEXT, target INTEGER);
             INSERT INTO collection_sessions VALUES (1, 'Prueba', 'laboratorio', 60);
             CREATE TABLE collection_samples (session_id INTEGER, number INTEGER, capture_id TEXT,
-              at TEXT, temperature REAL, ph REAL, conductivity REAL, pressure REAL);
+              at TEXT, temperature REAL, ph REAL, conductivity REAL, pressure REAL, ec_status TEXT);
         """)
         campaigns = Campaigns(self.db)
         self.addCleanup(campaigns.executor.shutdown)
@@ -76,8 +76,8 @@ class AdaptiveTest(unittest.TestCase):
             campaigns.job(1, start=True)
         for i in range(60):
             at = (pd.Timestamp("2025-01-01T00:00Z") + pd.Timedelta(days=i)).isoformat()
-            self.db.execute("INSERT INTO collection_samples VALUES (1,?,?,?,?,?,?,?)",
-                            (i + 1, str(i), at, 20 + i / 10, 7 + i / 100, 1 + i / 100, 999 + i / 10))
+            self.db.execute("INSERT INTO collection_samples VALUES (1,?,?,?,?,?,?,?,?)",
+                            (i + 1, str(i), at, 20 + i / 10, 7 + i / 100, 1 + i / 100, 999 + i / 10, "provisional"))
             campaigns.reference(1, csv_text=f"capture_id,od_mg_l,observed_at,group\n{i},{5+i/60},{at},day-{i}\n")
         with patch.dict(os.environ, {"YAKUTORING_MODEL_PATH": str(self.path / "models")}):
             self.assertEqual(campaigns.job(1, start=True)["job"]["status"], "running")

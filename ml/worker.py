@@ -149,7 +149,7 @@ def main():
                 live = comparison.ingest(row, run)
                 values = [row.get(field) for field in ("temperature", "ph", "conductivity", "pressure")]
                 adaptive = None
-                if all(number(value) for value in values):
+                if all(number(value) for value in values[:3]):
                     if window and (pd.Timestamp(row["at"]) - pd.Timestamp(window[-1][0])).total_seconds() > 900:
                         window.clear()
                     window.append((row["at"], values))
@@ -158,6 +158,8 @@ def main():
                         adaptive["at"] = row["at"]
                         if ec_type == "device_provisional" and not od.allow_provisional:
                             adaptive["predictionMgL"] = None
+                            for candidate in adaptive["ranking"]:
+                                candidate["predictionMgL"] = None
                     except Exception:
                         logging.exception("Falló la estimación adaptativa")
                 data = with_od(snapshot)
@@ -216,7 +218,16 @@ def main():
             elif op=='campaign_reference':
                 data = campaigns.reference(message['session'], message.get('row'), message.get('csv'))
             elif op=='campaign_train':
-                data = campaigns.job(message['session'], start=True)
+                transfer_key = message.get('transfer')
+                transfer = None
+                if transfer_key:
+                    registry.scan()
+                    package = registry.packages.get(transfer_key)
+                    if (not package or package[0]["id"] not in {"rookery_bay", "jobos_bay"}
+                            or package[0].get("features") != ["temperatura_c", "ph", "conductividad_ms_cm"]):
+                        raise ValueError("Modelo NOAA incompatible con la adaptación.")
+                    transfer = (transfer_key, package[1])
+                data = campaigns.job(message['session'], start=True, transfer=transfer)
             else:raise ValueError('Operación ML desconocida')
             print(json.dumps({'id':message['id'],'data':data},allow_nan=False),flush=True)
         except Exception as e:

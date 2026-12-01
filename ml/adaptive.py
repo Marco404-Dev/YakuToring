@@ -50,10 +50,11 @@ def identifier(value):
 
 def profile(x):
     x = np.asarray(x, dtype=float)
+    size = x.shape[1]
     center = x.mean(axis=0)
-    scale = np.maximum(x.std(axis=0), [0.1, 0.05, 0.01, 0.5])
+    scale = np.maximum(x.std(axis=0), [0.1, 0.05, 0.01, 0.5][:size])
     z = (x - center) / scale
-    inverse = np.linalg.inv(.85 * np.cov(z, rowvar=False) + .15 * np.eye(4))
+    inverse = np.linalg.inv(.85 * np.cov(z, rowvar=False) + .15 * np.eye(size))
     return {"center": center.tolist(), "scale": scale.tolist(), "inverse": inverse.tolist(),
             "minimum": x.min(axis=0).tolist(), "maximum": x.max(axis=0).tolist(),
             "radius": max(1., float(np.quantile(distance(z, inverse), .99)))}
@@ -65,24 +66,28 @@ def distance(z, inverse):
 
 def load(directory):
     meta = read_json(directory / "metadata.json")
+    features = meta.get("features", FEATURES)
+    if features not in (FEATURES[:3], FEATURES):
+        raise ValueError("Predictores incompatibles.")
+    size = len(features)
     key = f"{identifier(meta['id'])}@{identifier(meta['version'])}"
     if (type(meta.get("format")) is not int or meta["format"] != 1
-            or meta["status"] not in {"experimental", "operational"}
+            or meta["status"] not in {"experimental", "evaluated", "operational"}
             or meta["conductivity"] not in {"specific_25c", "device_provisional"}
             or any(not isinstance(meta.get(field), str) or not meta[field].strip()
                    for field in ("name", "environment", "source", "trainedAt"))
-            or read_json(directory / "feature_schema.json") != SCHEMA
+            or read_json(directory / "feature_schema.json") != {**SCHEMA, "features": dict(zip(features, UNITS))}
             or checksum(directory / "model.cbm") != meta["sha256"]):
         raise ValueError("Metadatos, esquema o integridad del modelo inválidos.")
     if datetime.fromisoformat(meta["trainedAt"]).utcoffset() is None:
         raise ValueError("La fecha de entrenamiento requiere zona horaria.")
     model = CatBoostRegressor().load_model(str(directory / "model.cbm"))
-    if model.feature_names_ != FEATURES:
+    if model.feature_names_ != features:
         raise ValueError("El archivo CatBoost tiene entradas incompatibles.")
     p = read_json(directory / "environment_profile.json")
     for field in ("center", "scale", "minimum", "maximum", "inverse", "radius"):
         data = np.asarray(p[field], dtype=float)
-        expected = (4, 4) if field == "inverse" else () if field == "radius" else (4,)
+        expected = (size, size) if field == "inverse" else () if field == "radius" else (size,)
         if data.shape != expected or not np.isfinite(data).all():
             raise ValueError("Perfil ambiental inválido.")
         p[field] = data
@@ -98,17 +103,19 @@ def load(directory):
     if metrics.get("independent") is True and (directory / "validation_predictions.csv").is_file():
         with (directory / "validation_predictions.csv").open(encoding="utf-8", newline="") as handle:
             for row in csv.DictReader(handle):
-                evaluation.append([float(row[k]) for k in [*FEATURES, "absolute_error"]])
-    evaluation = np.asarray(evaluation, dtype=float).reshape((-1, 5))
-    if not np.isfinite(evaluation).all() or np.any(evaluation[:, 4] < 0):
+                evaluation.append([float(row[k]) for k in [*features, "absolute_error"]])
+    evaluation = np.asarray(evaluation, dtype=float).reshape((-1, size + 1))
+    if not np.isfinite(evaluation).all() or np.any(evaluation[:, -1] < 0):
         raise ValueError("Registros de evaluación inválidos.")
     if metrics.get("independent") is True:
         if (type(metrics.get("n")) is not int or metrics["n"] != len(evaluation) or len(evaluation) < 3
                 or not all(type(metrics.get(field)) in (int, float) and metrics[field] >= 0 for field in ("mae", "rmse"))):
             raise ValueError("La evaluación independiente no coincide con sus métricas.")
-        error = evaluation[:, 4]
+        error = evaluation[:, -1]
         if not np.allclose([metrics["mae"], metrics["rmse"]], [error.mean(), np.sqrt(np.mean(error ** 2))]):
             raise ValueError("MAE o RMSE no coincide con los errores individuales.")
+    if meta["status"] in {"evaluated", "operational"} and not len(evaluation):
+        raise ValueError("El estado de evaluación requiere registros de prueba.")
     if meta["status"] == "operational" and (
             len(evaluation) < 10 or not isinstance(meta.get("validation"), str)
             or len(meta["validation"].strip()) < 10
@@ -217,48 +224,56 @@ class Registry:
             self.scan()
         state = self.describe()
         matrix = np.asarray(rows, dtype=float)
-        if (matrix.ndim != 2 or matrix.shape[1] != 4 or len(matrix) > 60
-                or not np.isfinite(matrix).all()
-                or np.any(matrix < [-55, 0, 0, .01]) or np.any(matrix > [125, 14, np.inf, 2000])):
+        if (matrix.ndim != 2 or matrix.shape[1] not in (3, 4) or len(matrix) > 60
+                or not np.isfinite(matrix[:, :3]).all()
+                or np.any(matrix < [-55, 0, 0, .01][:matrix.shape[1]])
+                or np.any(matrix > [125, 14, np.inf, 2000][:matrix.shape[1]])
+                or np.isinf(matrix).any()):
             raise ValueError("Se requieren hasta 60 lecturas completas y válidas.")
         ranking = []
         for item in state["models"]:
             key = item["key"]
-            meta, _, p, _, evaluation, _ = self.packages[key]
+            meta, model, p, metrics, evaluation, _ = self.packages[key]
             if not item["enabled"] or meta["conductivity"] != conductivity:
                 continue
-            z = (matrix - p["center"]) / p["scale"]
+            size = len(p["center"])
+            if matrix.shape[1] < size or not np.isfinite(matrix[-1, :size]).all():
+                continue
+            usable = matrix[np.isfinite(matrix[:, :size]).all(axis=1), :size]
+            current = usable[-1]
+            z = (usable - p["center"]) / p["scale"]
             ratios = distance(z, p["inverse"]) / p["radius"]
             ood = bool(ratios[-1] > 1 or np.median(ratios) > 1
-                       or np.any(matrix[-1] < p["minimum"]) or np.any(matrix[-1] > p["maximum"]))
-            nearby = distance((evaluation[:, :4] - matrix[-1]) / p["scale"], p["inverse"]) <= p["radius"] / 2
+                       or np.any(current < p["minimum"]) or np.any(current > p["maximum"]))
+            nearby = distance((evaluation[:, :size] - current) / p["scale"], p["inverse"]) <= p["radius"] / 2
             count = int(nearby.sum())
+            prediction = (model(current, timestamp) if callable(model)
+                          else float(model.predict(current, thread_count=1)))
             ranking.append({"key": key, "name": meta["name"], "status": meta["status"], "ood": ood,
                             "compatibility": float(100 * np.exp(-np.median(ratios) ** 2)),
-                            "localCount": count, "localMae": float(evaluation[nearby, 4].mean()) if count >= 10 and not ood else None})
-        ranking.sort(key=lambda row: (row["ood"], row["status"] != "operational",
+                            "predictionMgL": prediction if prediction is not None and np.isfinite(prediction) else None,
+                            "globalMae": metrics.get("mae") if metrics.get("independent") else None,
+                            "localCount": count, "localMae": float(evaluation[nearby, -1].mean()) if count >= 10 and not ood else None})
+        status_rank = {"operational": 0, "evaluated": 1, "experimental": 2}
+        ranking.sort(key=lambda row: (row["ood"], status_rank[row["status"]],
                                       row["localMae"] is None, row["localMae"] or 0, -row["compatibility"]))
         eligible = [row["key"] for row in ranking if not row["ood"] and row["status"] == "operational"]
-        recommended = eligible[0] if eligible else None
+        recommended = eligible[0] if eligible else next(
+            (row["key"] for row in ranking if not row["ood"] and row["status"] == "evaluated"), None)
+        operational = eligible[0] if eligible else None
         if advance:
             if self.active not in eligible:
-                self.active, self.challenger, self.streak = recommended, None, 0
-            elif recommended != self.active:
+                self.active, self.challenger, self.streak = operational, None, 0
+            elif operational != self.active:
                 self.streak = self.streak + 1 if recommended == self.challenger else 1
                 self.challenger = recommended
                 if self.streak >= 3:
                     self.active, self.challenger, self.streak = recommended, None, 0
             else:
                 self.challenger, self.streak = None, 0
-        selected = state["manual"] or (self.active if advance else recommended)
+        selected = state["manual"] or (self.active if advance else operational)
         match = next((row for row in ranking if row["key"] == selected), None)
-        prediction = None
-        if match:
-            model = self.packages[selected][1]
-            prediction = (model(matrix[-1], timestamp) if callable(model)
-                          else float(model.predict(matrix[-1], thread_count=1)))
-            if prediction is not None and not np.isfinite(prediction):
-                prediction = None
+        prediction = match["predictionMgL"] if match else None
         return {"ranking": ranking, "recommended": recommended, "selected": match,
                 "predictionMgL": prediction, "warning": WARNING if not recommended or (match and match["ood"]) else None,
                 "window": len(matrix)}
