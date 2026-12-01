@@ -151,7 +151,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
     try { return localStorage.getItem(preferenceKey) || "auto"; } catch { return "auto"; }
   });
   const [series, setSeries] = useState([]);
-  const [preview, setPreview] = useState({ enabled: false });
+  const [preview, setPreview] = useState({ enabled: true });
   useEffect(() => {
     if (!online) return;
     let active = true;
@@ -259,8 +259,8 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
       </div>
       <div className="home-preview">
         <label><input type="checkbox" checked={preview.enabled}
-          onChange={(event) => setPreview({ enabled: event.target.checked })} /> Comparar suponiendo EC a 25 °C</label>
-        <p>Muestra similitud y OD exploratorios con la lectura actual. El supuesto se aplica solo a esta comparación.</p>
+          onChange={(event) => setPreview({ enabled: event.target.checked })} /> Mostrar comparación exploratoria de los modelos NOAA</label>
+        <p>La comparación usa la lectura actual y supone conductividad compensada a 25 °C. Los resultados se identifican como exploratorios.</p>
         {preview.enabled && !previewReady && <p role="status">Esperando una lectura reciente con temperatura, pH y conductividad.</p>}
         {preview.enabled && previewReady && !previewResult && <p role="status">Calculando la comparación exploratoria…</p>}
         {previewResult?.error && <p role="status">No se pudo calcular la comparación. Se volverá a intentar con la siguiente lectura.</p>}
