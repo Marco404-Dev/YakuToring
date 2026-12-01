@@ -181,7 +181,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
     try { return localStorage.getItem(preferenceKey) || "auto"; } catch { return "auto"; }
   });
   const [series, setSeries] = useState([]);
-  const [preview, setPreview] = useState({ enabled: true });
+  const [preview, setPreview] = useState(null);
   useEffect(() => {
     if (!online) return;
     let active = true;
@@ -203,22 +203,22 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
   const recommendation = candidates.get(adaptive?.recommended);
   const { at, temperature, ph, conductivity, pressure } = last || {};
   const previewReady = receiving && Boolean(at) && [temperature, ph, conductivity].every(finite);
-  const previewResult = preview.enabled && preview.at === at && previewReady ? preview : null;
+  const previewResult = previewReady && preview?.at === at ? preview : null;
   const exploratory = new Map((previewResult?.ranking || []).map((item) => [item.key, item]));
   useEffect(() => {
-    if (!preview.enabled || !previewReady) return;
+    if (!previewReady) return;
     let active = true;
     api("adaptive/predict", {
       rows: [[temperature, ph, conductivity, finite(pressure) ? pressure : null]],
       conductivity: "specific_25c",
       at,
     }).then((result) => {
-      if (active) setPreview({ enabled: true, at, ranking: result.ranking });
+      if (active) setPreview({ at, ranking: result.ranking });
     }).catch(() => {
-      if (active) setPreview({ enabled: true, at, error: true });
+      if (active) setPreview({ at, error: true });
     });
     return () => { active = false; };
-  }, [api, preview.enabled, previewReady, at, temperature, ph, conductivity, pressure]);
+  }, [api, previewReady, at, temperature, ph, conductivity, pressure]);
   const legacy = receiving && live?.at === last?.at && finite(live?.models?.catboost?.value) ? {
     key: "apalachicola_bay@catboost-07", name: modelName, status: "experimental",
     predictionMgL: live.models.catboost.value, ood: /fuera de distribución|limitada/i.test(live.status || ""),
@@ -287,15 +287,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
           <button type="button" aria-pressed={!automatic} disabled={!manualKey || !models.length} onClick={() => choose(manualKey)}>Manual</button>
         </div>
       </div>
-      <div className="home-preview">
-        <label><input type="checkbox" checked={preview.enabled}
-          onChange={(event) => setPreview({ enabled: event.target.checked })} /> Mostrar comparación exploratoria de los modelos NOAA</label>
-        <p>La comparación usa la lectura actual y supone conductividad compensada a 25 °C. Los resultados se identifican como exploratorios.</p>
-        {preview.enabled && !previewReady && <p role="status">Esperando una lectura reciente con temperatura, pH y conductividad.</p>}
-        {preview.enabled && previewReady && !previewResult && <p role="status">Calculando la comparación exploratoria…</p>}
-        {previewResult?.error && <p role="status">No se pudo calcular la comparación. Se volverá a intentar con la siguiente lectura.</p>}
-        {previewResult?.ranking?.length === 0 && <p role="status">No hay modelos con entradas suficientes para esta comparación.</p>}
-      </div>
+      {previewResult?.error && <p role="status">No se pudo actualizar la comparación exploratoria. Se reintentará con la siguiente lectura.</p>}
       {!automatic && <label className="home-select">Modelo para esta vista
         <select value={selection} onChange={(event) => choose(event.target.value)}>
           {!models.some((model) => model.key === selection) && <option value={selection}>Modelo no disponible</option>}

@@ -107,10 +107,6 @@
 .home-comparison-reason summary { color: var(--accent); }
 .home-comparison-reason p { font-size: .85rem; }
 .home-comparison-reason li { margin: .3rem 0; }
-.home-preview { margin-top: .8rem; padding: .65rem .85rem; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: .65rem; }
-.home-preview label { display: flex; align-items: center; gap: .55rem; min-height: 2rem; font-weight: 600; }
-.home-preview input { width: 1rem; height: 1rem; flex: 0 0 auto; accent-color: var(--accent); }
-.home-preview p { margin: .2rem 0; }
 .home-preview-label { display: block; margin-top: .2rem; font-weight: 650; }
 
 .home-engine-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
