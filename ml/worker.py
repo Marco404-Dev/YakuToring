@@ -21,7 +21,7 @@ from comparison import Comparison, Models
 from model_flags import enabled_models
 from environment_registry import DEFAULT, REGISTRY
 from collections import deque
-from adaptive import Registry
+from adaptive import Registry, import_configured_models, storage
 from adaptive_campaign import Campaigns
 from adaptive_baseline import apalachicola
 
@@ -106,6 +106,7 @@ def main():
     comparison = Comparison(engine.db, Models(enabled=flags if automatic.get('catboost') else set(), environment=environment))
     models_by_env = {environment: comparison.models}
     datasets = Datasets(engine.db)
+    import_configured_models(storage())
     registry = Registry(engine.db, baseline=apalachicola(comparison.models, environment, REGISTRY["environments"][environment]))
     ec_type = "specific_25c" if os.getenv("YAKUTORING_EC_SPECIFIC_25C") == "1" else "device_provisional"
     campaigns = Campaigns(engine.db, ec_type)

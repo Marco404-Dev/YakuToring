@@ -1,5 +1,7 @@
 """Native CatBoost packages and environmental matching in canonical units."""
+import base64
 import csv
+import io
 from datetime import datetime
 import hashlib
 import json
@@ -149,6 +151,33 @@ def import_zip(filename, destination):
         for entry in entries:
             (directory / entry.filename).write_bytes(archive.read(entry))
         return publish(directory, destination)
+
+
+def import_configured_models(destination, environment=None):
+    """Install native packages supplied with the deployment, without bundling datasets."""
+    environment = os.environ if environment is None else environment
+    chunks = {}
+    for key, value in environment.items():
+        match = re.fullmatch(r"YAKUTORING_MODEL_BUNDLE_([A-Z0-9_]+)_(\d{3})", key)
+        if match:
+            name, position = match.groups()
+            chunks.setdefault(name, {})[int(position)] = value
+    for name, parts in chunks.items():
+        order = sorted(parts)
+        if order != list(range(len(order))) or sum(len(parts[i]) for i in order) > 2_000_000:
+            raise ValueError(f"Paquete de despliegue incompleto o demasiado grande: {name}.")
+        payload = base64.b64decode("".join(parts[i] for i in order), validate=True)
+        destination.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=destination) as temporary:
+            staged = Path(temporary) / "registry"
+            key = import_zip(io.BytesIO(payload), staged)
+            target = destination / key
+            if target.exists():
+                if any(not (target / entry.name).is_file() or checksum(target / entry.name) != checksum(entry)
+                       for entry in (staged / key).iterdir()):
+                    raise ValueError(f"La versión configurada {key} difiere del paquete instalado.")
+            else:
+                (staged / key).rename(target)
 
 
 class Registry:
