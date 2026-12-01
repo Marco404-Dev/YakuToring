@@ -97,6 +97,7 @@ class AdaptiveTest(unittest.TestCase):
         self.assertEqual(selected["recommended"], key)
         self.assertEqual(selected["window"], 2)
         self.assertEqual(selected["selected"]["key"], key)
+        self.assertEqual(selected["automaticSelected"]["key"], key)
         restored = Campaigns(self.db)
         self.addCleanup(restored.executor.shutdown)
         self.assertEqual(restored.job(1)["job"]["status"], "complete")

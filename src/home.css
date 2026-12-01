@@ -1,0 +1,135 @@
+.home-dashboard {
+  display: grid;
+  gap: 1rem;
+  color: var(--ink);
+}
+
+.home-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.home-hero, .home-recommended, .home-engine, .home-sensor {
+  min-width: 0;
+  border: 1px solid var(--line, #cddfdf);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+  align-items: end;
+  gap: 1.3rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  min-height: 17rem;
+  border-color: #276c74;
+  background: #103b46;
+  color: #f0fbfa;
+}
+
+.home-hero h2, .home-recommended h2, .home-engine h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  color: inherit;
+}
+.workspace-main .home-hero h2 { color: #f0fbfa; }
+
+.home-value {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  margin: .65rem 0 .25rem;
+  white-space: nowrap;
+}
+
+.home-value strong {
+  font-size: clamp(2.65rem, 5.5vw, 5.3rem);
+  line-height: 1;
+  letter-spacing: -.06em;
+  font-variant-numeric: tabular-nums;
+  animation: home-entry 180ms ease-out;
+}
+
+.home-value span, .home-update, .home-trend figcaption, .workspace-main .home-hero .home-trend-empty {
+  color: #bce2e2;
+}
+
+.home-hero .home-od p { margin: .7rem 0 .35rem; color: #f0fbfa; }
+.home-update { display: flex; align-items: center; gap: .5rem; font-size: .875rem; }
+.home-model-status { display: inline-block; margin-top: .65rem; font-size: .8rem; color: #c2eeea; }
+.home-pulse { width: .5rem; height: .5rem; border-radius: 50%; background: #77e5be; animation: home-pulse 2.4s infinite; }
+.home-trend { margin: 0; min-width: 0; font-size: .8rem; }
+.home-trend svg { display: block; width: 100%; height: auto; margin: .4rem 0; }
+.home-gridline { stroke: #52757c; stroke-width: 1; fill: none; }
+.home-trend polyline { stroke: #78e4d6; stroke-width: 2; fill: none; }
+.home-trend > div { display: flex; justify-content: space-between; gap: .5rem; }
+.home-trend-empty { margin: 0; font-size: .85rem; }
+
+.home-recommended, .home-engine { padding: clamp(1rem, 1.7vw, 1.5rem); }
+.home-recommended > strong { display: block; margin: .6rem 0 .75rem; font-size: clamp(1.35rem, 2.5vw, 1.9rem); line-height: 1.15; }
+.home-recommended p, .home-engine p { margin: .55rem 0; font-size: .9rem; color: var(--muted); }
+.home-score { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; font-size: .9rem; }
+.home-score b { font-variant-numeric: tabular-nums; font-size: 1.15rem; }
+.home-meter { height: .42rem; margin: .45rem 0 0; border-radius: 2rem; overflow: hidden; background: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
+.home-meter span { display: block; height: 100%; border-radius: inherit; background: #008982; transition: width 230ms ease; }
+.home-explanation, .home-models { margin-top: .85rem; }
+.home-explanation summary, .home-models summary { display: list-item; cursor: pointer; font-weight: 600; padding: .35rem 0; }
+.home-explanation[open] > div, .home-models[open] ul, .home-select { animation: home-entry 180ms ease-out; }
+.home-explanation ul { padding-inline-start: 1.3rem; font-size: .85rem; }
+
+.home-engine-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.home-mode { display: flex; gap: .2rem; border: 1px solid var(--line, #cddfdf); padding: .2rem; border-radius: .7rem; }
+.home-mode button { min-height: 2.6rem; color: var(--ink); background: transparent; border-color: transparent; transition: color 180ms, background 180ms; }
+.home-mode button[aria-pressed="true"] { background: #12666b; color: white; }
+.home-select { display: grid; max-width: 32rem; gap: .4rem; margin-top: .75rem; }
+.home-select select { width: 100%; min-width: 0; min-height: 2.75rem; }
+.home-model-list { margin: 0; padding: 0; list-style: none; }
+.home-model-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(7rem, auto);
+  align-items: start;
+  gap: .65rem 1rem;
+  padding: .75rem 0;
+  border-top: 1px solid var(--line, #cddfdf);
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+.home-model-list small { display: block; margin-top: .2rem; color: var(--muted); }
+.home-model-list li > strong { text-align: end; }
+
+.home-sensors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.home-sensor { display: flex; align-items: flex-start; gap: .65rem; padding: .9rem; transition: border-color 160ms; }
+.home-sensor svg { flex: 0 0 1.25rem; stroke: #198882; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.home-sensor h2 { margin: 0 0 .25rem; font-size: .83rem; color: var(--muted); }
+.home-sensor strong { font-size: clamp(1rem, 2vw, 1.45rem); font-variant-numeric: tabular-nums; }
+.home-sensor span { font-size: .82rem; }
+.home-banner { display: flex; flex-wrap: wrap; gap: .4rem 1rem; color: var(--ink); background: color-mix(in srgb, #219b91 10%, var(--surface)); border-left: 3px solid #268a84; border-radius: .45rem; padding: .8rem 1rem; font-size: .9rem; animation: home-entry 200ms ease-out; }
+.home-banner a { white-space: nowrap; }
+
+@media (hover: hover) {
+  .home-sensor:hover { border-color: #328c89; }
+}
+@media (max-width: 1080px) {
+  .home-hero { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+}
+@media (max-width: 760px) {
+  .home-overview { grid-template-columns: minmax(0, 1fr); }
+  .home-sensors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-hero { min-height: 0; }
+  .home-trend svg { max-height: 6rem; }
+}
+@media (max-width: 480px) {
+  .home-model-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .home-model-list li > div:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .home-model-list li > strong { grid-column: 2; grid-row: 1; }
+  .home-sensor { padding: .65rem; }
+  .home-sensor h2 { overflow-wrap: anywhere; }
+}
+@keyframes home-entry { from { opacity: .64; } to { opacity: 1; } }
+@keyframes home-pulse { 0%, 100% { box-shadow: 0 0 0 0 #77e5be55; } 55% { box-shadow: 0 0 0 4px #77e5be00; } }
+@media (prefers-reduced-motion: reduce) {
+  .home-dashboard *, .home-dashboard *::before, .home-dashboard *::after { animation: none; transition: none; }
+}

@@ -273,7 +273,9 @@ class Registry:
                 self.challenger, self.streak = None, 0
         selected = state["manual"] or (self.active if advance else operational)
         match = next((row for row in ranking if row["key"] == selected), None)
+        automatic_key = self.active if advance else operational
+        automatic_match = next((row for row in ranking if row["key"] == automatic_key), None)
         prediction = match["predictionMgL"] if match else None
-        return {"ranking": ranking, "recommended": recommended, "selected": match,
+        return {"ranking": ranking, "recommended": recommended, "selected": match, "automaticSelected": automatic_match,
                 "predictionMgL": prediction, "warning": WARNING if not recommended or (match and match["ood"]) else None,
                 "window": len(matrix)}

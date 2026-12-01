@@ -42,8 +42,8 @@ export const modules = [
   ["historial", "Mediciones registradas"],
   ["sesiones", "Sesiones de monitoreo"],
   ["campanas", "Campañas experimentales"],
-  ["entrenamiento", "Entrenamiento personalizado"],
-  ["modelos", "Recomendación ambiental"],
+  ["entrenamiento", "Adaptación ambiental", "M10 2v16M3 8h14M5 15l3-3 4 3 4-4"],
+  ["modelos", "Modelos predictivos", "M2 16 7 8l5 4 6-9M2 4v12h16"],
   ["transferencias", "Importación y exportación"],
   ["whatsapp", "Notificaciones WhatsApp"],
   ["dispositivo", "Dispositivo y sensores", "M3 3h14v11H3z M6 18h8 M10 14v4"],
@@ -63,16 +63,18 @@ const sections = [
   ["resumen", "Inicio", ["resumen"]],
   ["iot", "Monitoreo", ["iot", "dispositivo"]],
   [
-    "oxigeno",
-    "Análisis ambiental",
-    ["oxigeno", "modelos", "clustering", "fisicoquimica", "validacion"],
+    "modelos",
+    "Modelos predictivos",
+    ["modelos", "oxigeno", "clustering", "fisicoquimica", "validacion"],
   ],
-  ["anomalias", "Alertas", ["anomalias", "whatsapp"]],
+  ["entrenamiento", "Adaptación ambiental", ["entrenamiento", "sesiones", "campanas"]],
   [
     "historial",
     "Historial",
-    ["historial", "sesiones", "entrenamiento", "datasets", "campanas", "transferencias"],
+    ["historial", "datasets", "transferencias"],
   ],
+  ["anomalias", "Alertas", ["anomalias", "whatsapp"]],
+  ["configuracion", "Configuración", ["configuracion"]],
 ];
 
 export function SectionNav({ page }) {
@@ -82,6 +84,7 @@ export function SectionNav({ page }) {
     validacion: "Investigación y validación",
     datasets: "Datasets",
     anomalias: "Eventos y anomalías",
+    entrenamiento: "Entrenamiento personalizado",
   };
   return (
     <nav aria-label={section[1]} className="section-tabs">
