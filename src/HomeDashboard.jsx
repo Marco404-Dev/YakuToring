@@ -58,17 +58,20 @@ function SimilarityRing({ percent }) {
   </div>;
 }
 
-function ModelSimilarityComparison({ models, ranking }) {
+function ModelSimilarityComparison({ models, ranking, exploratory = [] }) {
   const scores = new Map(ranking.map((item) => [item.key, item]));
+  const previews = new Map(exploratory.map((item) => [item.key, item]));
   const comparedType = models.find((model) => scores.has(model.key))?.conductivity;
   const entries = [
     ...models,
     ...ecosystemModels.filter(([id]) => !models.some((model) => model.id === id || model.key?.startsWith(`${id}@`)))
       .map(([id, name]) => ({ key: id, name, unavailable: true })),
-  ].sort((a, b) => (scores.get(b.key)?.compatibility ?? -1) - (scores.get(a.key)?.compatibility ?? -1));
+  ].sort((a, b) => (scores.get(b.key)?.compatibility ?? previews.get(b.key)?.compatibility ?? -1)
+    - (scores.get(a.key)?.compatibility ?? previews.get(a.key)?.compatibility ?? -1));
   return <ul className="home-comparison" aria-label="Similitud ambiental por modelo">
     {entries.map((model) => {
-      const score = scores.get(model.key);
+      const preview = !scores.has(model.key) && previews.has(model.key);
+      const score = scores.get(model.key) || previews.get(model.key);
       const available = finite(score?.compatibility);
       const reason = available
         ? score.ood ? "Fuera del perfil de entrenamiento" : `Dentro del perfil · ${validation[score.status]}`
@@ -85,12 +88,15 @@ function ModelSimilarityComparison({ models, ranking }) {
           <span style={{ width: `${score.compatibility}%` }} />
         </div>}
         <small>{reason}</small>
+        {preview && <small className="home-preview-label">Exploratorio · EC a 25 °C asumida
+          {finite(score.predictionMgL) && ` · OD ${score.predictionMgL.toFixed(2)} mg/L`}
+        </small>}
       </li>;
     })}
   </ul>;
 }
 
-function Recommended({ recommendation, models, adaptive, catalog, legacy }) {
+function Recommended({ recommendation, models, adaptive, catalog, legacy, exploratory }) {
   const detailId = useId();
   const ranking = adaptive?.ranking || [];
   const closest = ranking.filter((model) => finite(model.compatibility))
@@ -131,7 +137,7 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy }) {
           <p>Variables comparadas: temperatura, pH, conductividad{current?.features?.length === 3 ? "" : " y presión cuando el modelo la requiere"}.</p>
           <p>La compatibilidad se considera alta cuando la distancia mediana es de hasta la mitad del radio del perfil.</p>
         </> : <p>Para recomendar un modelo, el motor verifica el rango de entrenamiento, el tipo de conductividad y la validación. Puede haber similitud y aun así quedar fuera del rango de alguna variable.</p>}
-        {catalog?.models && <ModelSimilarityComparison models={models} ranking={ranking} />}
+        {catalog?.models && <ModelSimilarityComparison models={models} ranking={ranking} exploratory={exploratory} />}
         <p>El porcentaje indica cuánto se parece el entorno a los datos de entrenamiento. Consulta el error histórico en <a href="#modelos">Modelos predictivos</a>.</p>
       </div>
     </details>
@@ -145,6 +151,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
     try { return localStorage.getItem(preferenceKey) || "auto"; } catch { return "auto"; }
   });
   const [series, setSeries] = useState([]);
+  const [preview, setPreview] = useState({ enabled: false });
   useEffect(() => {
     if (!online) return;
     let active = true;
@@ -164,6 +171,24 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
   const ranking = adaptive?.ranking || [];
   const candidates = new Map(ranking.map((model) => [model.key, model]));
   const recommendation = candidates.get(adaptive?.recommended);
+  const { at, temperature, ph, conductivity, pressure } = last || {};
+  const previewReady = receiving && Boolean(at) && [temperature, ph, conductivity].every(finite);
+  const previewResult = preview.enabled && preview.at === at && previewReady ? preview : null;
+  const exploratory = new Map((previewResult?.ranking || []).map((item) => [item.key, item]));
+  useEffect(() => {
+    if (!preview.enabled || !previewReady) return;
+    let active = true;
+    api("adaptive/predict", {
+      rows: [[temperature, ph, conductivity, finite(pressure) ? pressure : null]],
+      conductivity: "specific_25c",
+      at,
+    }).then((result) => {
+      if (active) setPreview({ enabled: true, at, ranking: result.ranking });
+    }).catch(() => {
+      if (active) setPreview({ enabled: true, at, error: true });
+    });
+    return () => { active = false; };
+  }, [api, preview.enabled, previewReady, at, temperature, ph, conductivity, pressure]);
   const legacy = receiving && live?.at === last?.at && finite(live?.models?.catboost?.value) ? {
     key: "apalachicola_bay@catboost-07", name: modelName, status: "experimental",
     predictionMgL: live.models.catboost.value, ood: /fuera de distribución|limitada/i.test(live.status || ""),
@@ -222,7 +247,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
         </div>
         <Trend readings={finite(value) && series.at(-1)?.key === activeKey ? series.map((item) => item.value) : []} />
       </section>
-      <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} legacy={legacy} />
+      <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} legacy={legacy} exploratory={previewResult?.ranking} />
     </div>
     <section className="home-engine" aria-labelledby="home-engine">
       <div className="home-engine-heading">
@@ -231,6 +256,15 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
           <button type="button" aria-pressed={automatic} onClick={() => choose("auto")}>Automático</button>
           <button type="button" aria-pressed={!automatic} disabled={!manualKey || !models.length} onClick={() => choose(manualKey)}>Manual</button>
         </div>
+      </div>
+      <div className="home-preview">
+        <label><input type="checkbox" checked={preview.enabled}
+          onChange={(event) => setPreview({ enabled: event.target.checked })} /> Comparar suponiendo EC a 25 °C</label>
+        <p>Muestra similitud y OD exploratorios con la lectura actual. El supuesto se aplica solo a esta comparación.</p>
+        {preview.enabled && !previewReady && <p role="status">Esperando una lectura reciente con temperatura, pH y conductividad.</p>}
+        {preview.enabled && previewReady && !previewResult && <p role="status">Calculando la comparación exploratoria…</p>}
+        {previewResult?.error && <p role="status">No se pudo calcular la comparación. Se volverá a intentar con la siguiente lectura.</p>}
+        {previewResult?.ranking?.length === 0 && <p role="status">No hay modelos con entradas suficientes para esta comparación.</p>}
       </div>
       {!automatic && <label className="home-select">Modelo para esta vista
         <select value={selection} onChange={(event) => choose(event.target.value)}>
@@ -246,6 +280,9 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
           <ul className="home-model-list">
             {models.map((model) => {
               const candidate = candidates.get(model.key) || (legacy?.key === model.key ? legacy : null);
+              const example = exploratory.get(model.key);
+              const shown = candidate && finite(candidate.compatibility) ? candidate : example || candidate;
+              const isPreview = shown && shown === example;
               return <li key={model.key}>
                 <div>
                   <strong>{model.name}</strong>
@@ -255,10 +292,11 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
                   <span>{recommendation?.key === model.key ? "Recomendado · " : ""}
                     {model.key === "apalachicola_bay@catboost-07" ? "Respaldo · " : ""}
                     {validation[model.status]}</span>
-                  <small>{candidate?.ood ? "Fuera del perfil · " : ""}
-                    {finite(candidate?.compatibility) ? `${decimal.format(candidate.compatibility)} % de similitud` : "Similitud sin calcular"}</small>
+                  <small>{shown?.ood ? "Fuera del perfil · " : ""}
+                    {finite(shown?.compatibility) ? `${decimal.format(shown.compatibility)} % de similitud` : "Similitud sin calcular"}</small>
+                  {isPreview && <small className="home-preview-label">Exploratorio · EC a 25 °C asumida</small>}
                 </div>
-                <strong>{finite(candidate?.predictionMgL) ? `${candidate.predictionMgL.toFixed(2)} mg/L` : "Sin estimación"}</strong>
+                <strong>{finite(shown?.predictionMgL) ? `${shown.predictionMgL.toFixed(2)} mg/L` : "Sin estimación"}</strong>
               </li>;
             })}
           </ul>

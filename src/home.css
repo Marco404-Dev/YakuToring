@@ -103,6 +103,11 @@
 .home-comparison-track { height: .3rem; margin: .35rem 0; border-radius: 1rem; background: var(--line); overflow: hidden; }
 .home-comparison-track span { display: block; height: 100%; background: var(--accent); transition: width 260ms ease-out; }
 .home-comparison-outside .home-comparison-track span { background: #ba792c; }
+.home-preview { margin-top: .8rem; padding: .65rem .85rem; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: .65rem; }
+.home-preview label { display: flex; align-items: center; gap: .55rem; min-height: 2rem; font-weight: 600; }
+.home-preview input { width: 1rem; height: 1rem; flex: 0 0 auto; accent-color: var(--accent); }
+.home-preview p { margin: .2rem 0; }
+.home-preview-label { display: block; margin-top: .2rem; font-weight: 650; }
 
 .home-engine-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
 .home-mode { display: flex; gap: .2rem; border: 1px solid var(--line, #cddfdf); padding: .2rem; border-radius: .7rem; }
