@@ -11,6 +11,12 @@ const preferenceKey = "yakutoring-home-model";
 const decimal = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 1 });
 const time = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", timeStyle: "medium" });
 const modelName = "Apalachicola Bay · CatBoost 07";
+const ecosystemModels = [
+  ["apalachicola_bay", modelName],
+  ["jobos_bay", "Jobos Bay"],
+  ["rookery_bay", "Rookery Bay"],
+  ["laboratorio_upch", "Laboratorio UPCH V1"],
+];
 const paths = {
   temperature: "M10 13V5a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0zm2 1v3",
   ph: "M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8",
@@ -50,6 +56,38 @@ function SimilarityRing({ percent }) {
     </svg>
     <div className="home-ring-caption"><b>{available ? `${decimal.format(percent)} %` : "—"}</b><small>Similitud</small></div>
   </div>;
+}
+
+function ModelSimilarityComparison({ models, ranking }) {
+  const scores = new Map(ranking.map((item) => [item.key, item]));
+  const comparedType = models.find((model) => scores.has(model.key))?.conductivity;
+  const entries = [
+    ...models,
+    ...ecosystemModels.filter(([id]) => !models.some((model) => model.id === id || model.key?.startsWith(`${id}@`)))
+      .map(([id, name]) => ({ key: id, name, unavailable: true })),
+  ].sort((a, b) => (scores.get(b.key)?.compatibility ?? -1) - (scores.get(a.key)?.compatibility ?? -1));
+  return <ul className="home-comparison" aria-label="Similitud ambiental por modelo">
+    {entries.map((model) => {
+      const score = scores.get(model.key);
+      const available = finite(score?.compatibility);
+      const reason = available
+        ? score.ood ? "Fuera del perfil de entrenamiento" : `Dentro del perfil · ${validation[score.status]}`
+        : model.unavailable ? "Disponible para comparar cuando esté cargado y habilitado"
+          : comparedType && model.conductivity && model.conductivity !== comparedType
+            ? "Requiere un tipo de conductividad distinto al de esta lectura"
+            : "Sin similitud calculada para esta lectura";
+      return <li key={model.key} className={score?.ood ? "home-comparison-outside" : undefined}>
+        <div className="home-comparison-title">
+          <strong>{model.name}</strong>
+          <b>{available ? `${decimal.format(score.compatibility)} %` : "—"}</b>
+        </div>
+        {available && <div className="home-comparison-track" aria-hidden="true">
+          <span style={{ width: `${score.compatibility}%` }} />
+        </div>}
+        <small>{reason}</small>
+      </li>;
+    })}
+  </ul>;
 }
 
 function Recommended({ recommendation, models, adaptive, catalog, legacy }) {
@@ -93,12 +131,7 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy }) {
           <p>Variables comparadas: temperatura, pH, conductividad{current?.features?.length === 3 ? "" : " y presión cuando el modelo la requiere"}.</p>
           <p>La compatibilidad se considera alta cuando la distancia mediana es de hasta la mitad del radio del perfil.</p>
         </> : <p>Para recomendar un modelo, el motor verifica el rango de entrenamiento, el tipo de conductividad y la validación. Puede haber similitud y aun así quedar fuera del rango de alguna variable.</p>}
-        {!!models.length && <ul>{models.map((model) => {
-          const score = ranking.find((item) => item.key === model.key);
-          return <li key={model.key}>{model.name} · {score
-            ? `${decimal.format(score.compatibility)} % · ${score.ood ? "fuera del perfil" : validation[score.status]}`
-            : "sin similitud calculada para esta lectura"}</li>;
-        })}</ul>}
+        {catalog?.models && <ModelSimilarityComparison models={models} ranking={ranking} />}
         <p>El porcentaje indica cuánto se parece el entorno a los datos de entrenamiento. Consulta el error histórico en <a href="#modelos">Modelos predictivos</a>.</p>
       </div>
     </details>
