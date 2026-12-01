@@ -30,6 +30,8 @@ Para un CSV personalizado fuera de la campaña, usa las columnas `at,group,origi
 
 ## Incorporar Rookery Bay y Jobos Bay
 
+Los ZIP recibidos usan el formato horizontal de CDMO y se procesan con `ml/swmp_ecosystems.py`. Consulta [la ejecución y los resultados](RESULTADOS_SWMP.md). Los pasos siguientes describen el importador anterior para CSV en formato largo.
+
 1. Guarda los archivos originales de agua y meteorología en `ml/datasets/raw/`. Reúne los CSV de cada reserva en un ZIP. Conserva los códigos de estaciones, `DateTimeStamp`, flags `F_Record` y `F_Temp,F_pH,F_SpCond,F_BP,F_DO_mgl`, y la columna `Historical`. Consulta las unidades, zona horaria y revisión de calidad en los metadatos de la entrega. [Metodología y códigos SWMP](https://nerrsdata.org/data/qaqc.cfm).
 2. Selecciona una estación de agua representativa y su estación meteorológica documentada. La importación exige código QA/QC primario 0. Deduplica por estación y fecha, falla si hay valores incompatibles y asocia la presión faltante al registro meteorológico más próximo en un margen de 15 minutos. Conserva la presión ya validada en la fila. Excluye fechas inválidas y registros no autenticados de 2026. Revisa los datos de calidad descartados y la cobertura por sitio antes del entrenamiento.
 3. Desde la raíz del repositorio, instala el entorno con `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1`. Sustituye estación y zona horaria por el contrato de los archivos. Usa una versión nueva cuando cambien el conjunto o el método.
