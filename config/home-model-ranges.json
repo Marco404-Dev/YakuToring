@@ -1,0 +1,66 @@
+{
+  "jobos_bay@swmp-v1": {
+    "temperature": [
+      24.2,
+      36.6
+    ],
+    "ph": [
+      6.9,
+      8.7
+    ],
+    "conductivity": [
+      25.81,
+      61.39
+    ]
+  },
+  "rookery_bay@swmp-v1": {
+    "temperature": [
+      21.4,
+      28.5
+    ],
+    "ph": [
+      7.2,
+      7.9
+    ],
+    "conductivity": [
+      31.15,
+      53.28
+    ]
+  },
+  "laboratorio_upch@v1": {
+    "temperature": [
+      21.81,
+      30.62
+    ],
+    "ph": [
+      4.01,
+      8.36
+    ],
+    "conductivity": [
+      0.055,
+      4.788
+    ],
+    "pressure": [
+      998.6,
+      999.5
+    ]
+  },
+  "apalachicola_bay@catboost-07": {
+    "temperature": [
+      2.200000047683716,
+      34.20000076293945
+    ],
+    "ph": [
+      4.300000190734863,
+      9.0
+    ],
+    "conductivity": [
+      0.0,
+      62.58000183105469
+    ],
+    "pressure": [
+      988.0,
+      1040.0
+    ]
+  }
+}
