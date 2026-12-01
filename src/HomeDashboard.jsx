@@ -35,37 +35,71 @@ function Trend({ readings }) {
   </figure>;
 }
 
-function Recommended({ recommendation, models, adaptive, catalog }) {
+function SimilarityRing({ percent }) {
+  const available = finite(percent);
+  return <div className="home-similarity-ring"
+    role={available ? "meter" : undefined}
+    aria-label="Similitud ambiental"
+    aria-valuemin={available ? 0 : undefined}
+    aria-valuemax={available ? 100 : undefined}
+    aria-valuenow={available ? percent : undefined}>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle className="home-ring-track" cx="50" cy="50" r="44" />
+      {available && <circle className="home-ring-fill" cx="50" cy="50" r="44" pathLength="100"
+        style={{ "--ring-offset": 100 - percent }} />}
+    </svg>
+    <div className="home-ring-caption"><b>{available ? `${decimal.format(percent)} %` : "—"}</b><small>Similitud</small></div>
+  </div>;
+}
+
+function Recommended({ recommendation, models, adaptive, catalog, legacy }) {
   const detailId = useId();
-  const percent = recommendation?.compatibility;
-  const current = models.find((item) => item.key === recommendation?.key);
-  const matchLevel = finite(percent) && percent >= 100 * Math.exp(-.25) ? "Alta" : "Moderada";
+  const ranking = adaptive?.ranking || [];
+  const closest = ranking.filter((model) => finite(model.compatibility))
+    .reduce((best, model) => !best || model.compatibility > best.compatibility ? model : best, null);
+  const displayed = recommendation || closest;
+  const current = models.find((item) => item.key === displayed?.key);
+  const outside = ranking.filter((model) => model.ood).length;
+  const matchLevel = recommendation?.compatibility >= 100 * Math.exp(-.25) ? "alta" : "moderada";
+  const unavailable = catalog?.models ? Math.max(0, models.length - ranking.length) : null;
   return <section className="home-recommended" aria-labelledby="home-recommendation">
     <h2 id="home-recommendation">Modelo recomendado</h2>
-    <strong>{recommendation?.name || "Sin recomendación"}</strong>
-    <div className="home-score">
-      <span>Similitud ambiental</span>
-      <b>{finite(percent) ? `${decimal.format(percent)} %` : "—"}</b>
+    <strong>{recommendation?.name || "Ningún modelo recomendado"}</strong>
+    <div className={`home-match${displayed?.ood ? " home-match-outside" : ""}`}>
+      <SimilarityRing percent={displayed?.compatibility} />
+      <div>
+        {displayed && <>
+          {!recommendation && <small>Mayor similitud calculada</small>}
+          {!recommendation && <b>{displayed.name}</b>}
+          <span className="home-match-status">{displayed.ood ? "Fuera del perfil"
+            : recommendation ? `Compatibilidad ${matchLevel}` : "Dentro del perfil"}</span>
+        </>}
+        <p>{recommendation
+          ? recommendation.status === "evaluated" ? "Recomendación exploratoria. Validación local pendiente." : "La lectura encaja en el perfil del modelo."
+          : outside && outside === ranking.length ? (outside === 1 ? "El único modelo con similitud calculada quedó fuera de su perfil." : "Todos los modelos comparados quedaron fuera de sus perfiles.")
+            : ranking.length ? "Los modelos dentro del perfil aún carecen del respaldo requerido para una recomendación automática."
+              : catalog?.error ? "Catálogo no disponible." : "En espera de lecturas comparables."}</p>
+      </div>
     </div>
-    {finite(percent) && <div className="home-meter" role="meter" aria-label="Similitud ambiental"
-      aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${percent}%` }} /></div>}
-    <p>{recommendation
-      ? recommendation.status === "evaluated" ? "Compatibilidad histórica · recomendación exploratoria."
-        : "Dentro del perfil ambiental del modelo."
-      : adaptive ? "El motor no encontró un modelo suficientemente respaldado para esta lectura."
-        : catalog?.error ? "Catálogo no disponible." : "La similitud se calcula al recibir entradas compatibles."}</p>
+    {adaptive && unavailable !== null && <p className="home-match-count">
+      {ranking.length} de {models.length} con similitud calculada{unavailable > 0 && ` · ${unavailable} sin comparar`}
+    </p>}
+    {!recommendation && legacy && <p>El OD de Inicio puede venir del modelo de respaldo. Revísalo como estimación experimental.</p>}
     <details className="home-explanation">
-      <summary aria-controls={detailId}>¿Por qué este modelo?</summary>
+      <summary aria-controls={detailId}>{recommendation ? "¿Por qué este modelo?" : "¿Por qué no hay recomendación?"}</summary>
       <div id={detailId}>
         {recommendation ? <>
           <p>{recommendation.name} quedó dentro de su perfil. El motor prioriza el estado de validación, el error local disponible y la similitud.</p>
           <p>Variables comparadas: temperatura, pH, conductividad{current?.features?.length === 3 ? "" : " y presión cuando el modelo la requiere"}.</p>
-          <p>Compatibilidad {matchLevel.toLowerCase()}. Se considera alta cuando la distancia mediana es de hasta la mitad del radio del perfil.</p>
-        </> : <p>Para recomendar un modelo se necesita una lectura compatible con las variables, el tipo de conductividad y el perfil de entrenamiento.</p>}
-        {!!adaptive?.ranking?.length && <ul>{adaptive.ranking.map((model) => <li key={model.key}>
-          {model.name} · {decimal.format(model.compatibility)} % · {model.ood ? "fuera del perfil" : "dentro del perfil"}
-        </li>)}</ul>}
-        <p>La similitud describe el entorno. El error histórico se informa por separado en <a href="#modelos">Modelos predictivos</a>.</p>
+          <p>La compatibilidad se considera alta cuando la distancia mediana es de hasta la mitad del radio del perfil.</p>
+        </> : <p>Para recomendar un modelo, el motor verifica el rango de entrenamiento, el tipo de conductividad y la validación. Puede haber similitud y aun así quedar fuera del rango de alguna variable.</p>}
+        {!!models.length && <ul>{models.map((model) => {
+          const score = ranking.find((item) => item.key === model.key);
+          return <li key={model.key}>{model.name} · {score
+            ? `${decimal.format(score.compatibility)} % · ${score.ood ? "fuera del perfil" : validation[score.status]}`
+            : "sin similitud calculada para esta lectura"}</li>;
+        })}</ul>}
+        <p>El porcentaje indica cuánto se parece el entorno a los datos de entrenamiento. Consulta el error histórico en <a href="#modelos">Modelos predictivos</a>.</p>
       </div>
     </details>
   </section>;
@@ -155,7 +189,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
         </div>
         <Trend readings={finite(value) && series.at(-1)?.key === activeKey ? series.map((item) => item.value) : []} />
       </section>
-      <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} />
+      <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} legacy={legacy} />
     </div>
     <section className="home-engine" aria-labelledby="home-engine">
       <div className="home-engine-heading">
