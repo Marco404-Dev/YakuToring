@@ -910,7 +910,7 @@ function App() {
                   <>
                     <LinkFlow packet={last?.id} active={hasPacket && !noData} />
                     <p>
-                      Abre el agente Heltec en el equipo conectado al Receiver.
+                      Abre «Iniciar YakuToring» en la laptop conectada al Receiver.
                       La estación se activa al recibir paquetes reales por
                       HTTPS.
                     </p>
