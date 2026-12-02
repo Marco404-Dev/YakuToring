@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from "react";
 import { display, finite, sensors } from "./sensors.js";
 import "./home.css";
+import PhysicalODPanel from "./PhysicalODPanel.jsx";
 
 const validation = {
   experimental: "Experimental",
@@ -272,6 +273,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
         </div>
       </div>)}
     </section>
+    <PhysicalODPanel last={last} receiving={receiving} online={online} selected={selected ? {...selected, selectionMode: automatic ? "automatico" : "manual"} : null} />
     <div className="home-banner" role="status">
       <span>{warning}</span>
       {attention.length > 0 && <a href="#anomalias">Revisar alertas</a>}
