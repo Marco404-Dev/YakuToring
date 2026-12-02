@@ -4,7 +4,7 @@ import { equilibrium, salinityProxy, compareEquilibrium } from "./physicalOD.js"
 const show = (v, digits=3) => Number.isFinite(v) ? v.toFixed(digits) : "No disponible";
 const parse = (v) => v.trim() === "" ? null : Number(v);
 export default function PhysicalODPanel({ last, receiving, online, selected }) {
-  const [mode, setMode] = useState("fresh");
+  const [mode, setMode] = useState("");
   const [manual, setManual] = useState("");
   const [refT, setRefT] = useState("");
   const [refS, setRefS] = useState("");
@@ -14,7 +14,7 @@ export default function PhysicalODPanel({ last, receiving, online, selected }) {
   const [scenarioS, setScenarioS] = useState("35");
   const [scenarioP, setScenarioP] = useState("1013.25");
   const live = online && receiving;
-  const sal = mode === "fresh" ? 0 : mode === "manual" ? parse(manual) : salinityProxy(last?.conductivity);
+  const sal = mode === "fresh" ? 0 : mode === "manual" ? parse(manual) : mode === "proxy" ? salinityProxy(last?.conductivity) : null;
   const t = scenario ? parse(scenarioT) : last?.temperature;
   const p = scenario ? parse(scenarioP) : last?.pressure;
   const s = scenario ? parse(scenarioS) : sal;
@@ -22,9 +22,9 @@ export default function PhysicalODPanel({ last, receiving, online, selected }) {
   const reference = equilibrium(parse(refT),parse(refS),parse(refP));
   const delta = compareEquilibrium(current,reference);
   const origin = scenario ? "Simulación física" : live ? "Última lectura recibida en vivo" : "Última lectura disponible; no es en vivo";
-  const prediction = !scenario && live && Number.isFinite(selected?.predictionMgL) ? selected.predictionMgL : null;
   const complete = ["temperature","ph","conductivity","pressure"].every(k=>Number.isFinite(last?.[k]));
   const valid = complete && last.ph>=0 && last.ph<=14 && last.conductivity>=0 && last.pressure>0;
+  const prediction = !scenario && live && valid && Number.isFinite(selected?.predictionMgL) ? selected.predictionMgL : null;
   function example() {
     setScenario(true);setScenarioT("30");setScenarioS("35");setScenarioP("1013.25");
     setRefT("25");setRefS("35");setRefP("1013.25");
@@ -50,6 +50,7 @@ export default function PhysicalODPanel({ last, receiving, online, selected }) {
       <label>Presión (hPa)<input type="number" value={scenarioP} onChange={e=>setScenarioP(e.target.value)} /></label>
     </div> : <>
       <label>Supuesto de salinidad <select value={mode} onChange={e=>setMode(e.target.value)}>
+        <option value="">Selecciona un supuesto</option>
         <option value="fresh">Escenario de agua dulce (0 g/kg)</option>
         <option value="manual">Salinidad indicada manualmente</option>
         <option value="proxy">Proxy de conductividad (no validado localmente)</option>
