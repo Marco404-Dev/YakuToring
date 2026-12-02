@@ -181,6 +181,8 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy, explor
 function ProbeReference({ api, current, stream }) {
   const [frozen, setFrozen] = useState(null);
   const [od, setOD] = useState("");
+  const [sample, setSample] = useState("");
+  const [previous, setPrevious] = useState(null);
   const [saved, setSaved] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -196,16 +198,21 @@ function ProbeReference({ api, current, stream }) {
       setSaved(await api("adaptive/home-reference", {
         stream: frozen.stream, readingId: frozen.reading.id, model: frozen.model,
         predictionMgL: frozen.predictionMgL, assumed: frozen.assumed,
-        odMgL: Number(od), group: fields.get("group"), observedAt: frozen.observedAt,
+        odMgL: Number(od), group: sample, observedAt: frozen.observedAt,
         addToTraining: fields.has("train"),
       }));
+      setPrevious({ stream: frozen.stream, code: sample });
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
 
   return <section className="home-probe" aria-label="OD de referencia">
     {!frozen ? <button type="button" disabled={!current || !stream} onClick={() => {
-      setFrozen({ ...current, stream, observedAt: new Date().toISOString() });
+      const now = new Date();
+      const date = now.toLocaleDateString("sv-SE", { timeZone: "America/Lima" });
+      const code = `M-${date}-${crypto.randomUUID().slice(0, 8)}`;
+      setFrozen({ ...current, stream, observedAt: now.toISOString(), code });
+      setSample(code);
       setOD("");
       setSaved(null);
       setError("");
@@ -221,8 +228,11 @@ function ProbeReference({ api, current, stream }) {
             <input value={od} onChange={(event) => setOD(event.target.value)} type="number" min="0" max="50" step="any" required />
           </label>
           {difference !== null && <p role="status">Diferencia frente a la sonda: <strong>{difference.toFixed(2)} mg/L</strong></p>}
-          <label>Código de muestra o sesión<input name="group" required maxLength="120" /></label>
-          <p>Usa el mismo código para las lecturas repetidas de una muestra.</p>
+          <p>Código de muestra: <strong>{sample}</strong></p>
+          {previous?.stream === frozen.stream && <button type="button" disabled={busy}
+            onClick={() => setSample(sample === previous.code ? frozen.code : previous.code)}>
+            {sample === previous.code ? "Asignar código nuevo" : "Usar el código de la muestra anterior"}
+          </button>}
           {frozen.reading.captureId
             ? <label className="checkbox-row"><input type="checkbox" name="train" /> Agregar la referencia a datos de entrenamiento de la campaña</label>
             : <p>Para agregar datos de entrenamiento, <a href="#sesiones">inicia una campaña</a> y registra una de sus lecturas.</p>}
