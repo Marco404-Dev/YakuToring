@@ -216,6 +216,8 @@ def main():
                 data = registry.predict(message.get('rows'), message['conductivity'], timestamp=at)
             elif op=='campaign_records':
                 data = {"records": campaigns.records(message['session']), **campaigns.job(message['session'])}
+            elif op=='home_probe_reference':
+                data = campaigns.home_reference(message['comparison'], message.get('training'))
             elif op=='campaign_reference':
                 data = campaigns.reference(message['session'], message.get('row'), message.get('csv'))
             elif op=='campaign_train':

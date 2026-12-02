@@ -22,6 +22,8 @@
 
 ## Receiver por HTTPS
 
+En Windows, abre `scripts/iniciar-yakutoring.cmd` con doble clic. El acceso abre el sitio público y el agente para COM16. Para otro puerto, pasa el nombre como argumento, por ejemplo `scripts\iniciar-yakutoring.cmd COM15`. La laptop debe tener Node.js, las dependencias instaladas y el token configurado en `.local/heltec-cloud-token`. Mantén abierta la ventana del agente. Si se pierde el USB o el puerto está ocupado, el agente reintenta cada tres segundos. Si Arduino está usando el puerto, cierra su Monitor Serial o Serial Plotter.
+
 En el equipo con el Receiver, define `YAKUTORING_AGENT_URL=https://<servicio-render>.onrender.com` y el mismo `YAKUTORING_INGEST_TOKEN` generado en Render. Ejecuta `node scripts/heltec-agent.js COM16` desde la raíz, sustituyendo el puerto real. Cierra el monitor serial y libera el puerto en la app local antes de abrir el agente. El servicio deduce la conexión de paquetes LoRa válidos y marca desconexión al dejar de recibirlos. El agente actual alerta de lotes fallidos y los descarta. El modo USB local se conserva con `YAKUTORING_SERIAL_MODE=local`.
 
 ## Datasets y modelos futuros
