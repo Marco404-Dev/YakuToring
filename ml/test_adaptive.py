@@ -41,7 +41,7 @@ class AdaptiveTest(unittest.TestCase):
         path = self.path / "demo.zip"
         destination = self.path / "models"
         registry = Registry(self.db, [destination])
-        package = ROOT / "models/adaptive/laboratorio_upch@v1"
+        package = ROOT / "models/archive/laboratorio_upch@v1"
         with zipfile.ZipFile(path, "w") as archive:
             for item in package.iterdir():
                 archive.write(item, item.name)

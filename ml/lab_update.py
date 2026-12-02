@@ -12,7 +12,7 @@ import pandas as pd
 
 from adaptive import FEATURES, ROOT, SCHEMA, TARGET, checksum, load, profile, publish, storage, write_json
 
-LEGACY = ROOT / "models/adaptive/laboratorio_upch@v1"
+LEGACY = ROOT / "models/archive/laboratorio_upch@v1"
 SESSION = "upch-2026-12-02"
 CALIBRATION = "tds-1413-199.82-alpha02-ec25"
 CONFIGS = [
