@@ -890,6 +890,7 @@ function App() {
             {module === "resumen" && (
               <HomeDashboard
                 api={api}
+                stream={state.sessionId}
                 online={online}
                 receiving={online && state.status.connected && hasPacket && !noData}
                 last={last}

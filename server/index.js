@@ -73,6 +73,36 @@ let serial,
   connectedAt = null;
 let status = { connected: false, path: null, error: null };
 let collectionError = null;
+app.post("/api/adaptive/home-reference", permissions.sender, async (req, res) => {
+  const { stream, readingId, model, predictionMgL, odMgL, group, observedAt, addToTraining, assumed } = req.body ?? {};
+  const reading = stream === sessionId && readings.find((row) => row.id === readingId);
+  if (!reading || !Number.isFinite(predictionMgL) || !Number.isFinite(odMgL) || odMgL < 0 || odMgL > 50
+      || typeof model !== "string" || !model || model.length > 120
+      || typeof group !== "string" || !group.trim() || group.length > 120
+      || typeof observedAt !== "string" || !/(?:Z|[+-]\d\d:\d\d)$/.test(observedAt)
+      || !Number.isFinite(Date.parse(observedAt)) || Math.abs(Date.parse(observedAt) - Date.parse(reading.at)) > 900000) {
+    return res.status(400).json({ error: "Revisa la lectura, muestra, hora de la sonda y OD. La referencia debe corresponder a la misma muestra y estar a menos de 15 minutos de la captura." });
+  }
+  let training;
+  if (addToTraining === true) {
+    const capture = reading.captureId && collection.db.prepare("SELECT session_id FROM collection_samples WHERE capture_id=?").get(reading.captureId);
+    if (!capture) return res.status(400).json({ error: "La lectura aún no pertenece a una campaña. Inicia una campaña y registra la siguiente lectura." });
+    training = { session: capture.session_id, row: {
+      capture_id: reading.captureId, od_mg_l: odMgL, observed_at: observedAt, group,
+    } };
+  }
+  const comparison = {
+    stream, model, predictionMgL, odMgL, differenceMgL: Math.abs(predictionMgL - odMgL),
+    group: group.trim().toLowerCase(), observedAt, assumed: assumed === true,
+    predictionSource: "displayed_client_snapshot", reading: {
+      id: reading.id, at: reading.at, packet: reading.packet, format: reading.format,
+      temperature: reading.temperature, ph: reading.ph, conductivity: reading.conductivity,
+      conductivityOriginal: reading.conductivityOriginal, conductivityUnit: reading.conductivityUnit,
+      pressure: reading.pressure,
+    },
+  };
+  res.json(await ml.request("home_probe_reference", { comparison, training }));
+});
 const readings = [],
   odUpdates = [],
   attempts = [],

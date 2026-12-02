@@ -27,6 +27,25 @@ class Campaigns:
             db.execute("""CREATE TABLE IF NOT EXISTS adaptive_jobs (
                 id TEXT PRIMARY KEY, session INTEGER NOT NULL, status TEXT NOT NULL, result TEXT)""")
             db.execute("UPDATE adaptive_jobs SET status='interrupted' WHERE status='running'")
+            db.execute("""CREATE TABLE IF NOT EXISTS home_probe_comparisons (
+                stream TEXT NOT NULL, reading INTEGER NOT NULL, model TEXT NOT NULL,
+                payload TEXT NOT NULL, PRIMARY KEY(stream, reading, model))""")
+
+    def home_reference(self, comparison, training):
+        payload = json.dumps(comparison, allow_nan=False)
+        values = (comparison["stream"], comparison["reading"]["id"], comparison["model"], payload)
+        existing = self.db.execute(
+            "SELECT payload FROM home_probe_comparisons WHERE stream=? AND reading=? AND model=?",
+            values[:3]).fetchone()
+        if existing and existing[0] != payload:
+            raise ValueError("Ya existe una comparación distinta para esta lectura y modelo.")
+        statement = "INSERT OR IGNORE INTO home_probe_comparisons VALUES (?,?,?,?)"
+        if training:
+            self.reference(training["session"], training["row"], comparison_write=(statement, values))
+        else:
+            with self.db:
+                self.db.execute(statement, values)
+        return {"saved": True, "training": bool(training), "differenceMgL": comparison["differenceMgL"]}
 
     def records(self, session):
         if not self.db.execute("SELECT 1 FROM collection_sessions WHERE id=?", (session,)).fetchone():
@@ -39,7 +58,7 @@ class Campaigns:
             WHERE s.session_id=? ORDER BY s.number
         """, (session,))]
 
-    def reference(self, session, row=None, csv_text=None):
+    def reference(self, session, row=None, csv_text=None, comparison_write=None):
         keys = ["capture_id", TARGET, "observed_at", "group"]
         if csv_text is not None:
             reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff")), strict=True)
@@ -70,6 +89,13 @@ class Campaigns:
             values.append((capture, float(od), at.astimezone(timezone.utc).isoformat(), group.strip().casefold(),
                            "csv_reference" if csv_text is not None else "manual_probe"))
         with self.db:
+            if comparison_write:
+                existing = self.db.execute(
+                    "SELECT capture_id,od,observed_at,sample_group,source FROM campaign_reference WHERE capture_id=?",
+                    (values[0][0],)).fetchone()
+                if existing and existing != values[0]:
+                    raise ValueError("Esta captura ya tiene otra referencia. Revísala en la campaña.")
+                self.db.execute(*comparison_write)
             self.db.executemany("INSERT OR REPLACE INTO campaign_reference VALUES (?,?,?,?,?)", values)
         return {"saved": len(values)}
 

@@ -178,7 +178,63 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy, explor
   </section>;
 }
 
-export default function HomeDashboard({ api, adaptive, live, last, online, receiving, attention = [] }) {
+function ProbeReference({ api, current, stream }) {
+  const [frozen, setFrozen] = useState(null);
+  const [od, setOD] = useState("");
+  const [saved, setSaved] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const difference = od.trim() && finite(Number(od)) && frozen
+    ? Math.abs(frozen.predictionMgL - Number(od)) : null;
+
+  async function save(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      setSaved(await api("adaptive/home-reference", {
+        stream: frozen.stream, readingId: frozen.reading.id, model: frozen.model,
+        predictionMgL: frozen.predictionMgL, assumed: frozen.assumed,
+        odMgL: Number(od), group: fields.get("group"), observedAt: frozen.observedAt,
+        addToTraining: fields.has("train"),
+      }));
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="home-probe" aria-label="OD de referencia">
+    {!frozen ? <button type="button" disabled={!current || !stream} onClick={() => {
+      setFrozen({ ...current, stream, observedAt: new Date().toISOString() });
+      setOD("");
+      setSaved(null);
+      setError("");
+    }}>Registrar OD de la sonda</button> : <>
+      <p><strong>{frozen.name}</strong> · Estimado {frozen.predictionMgL.toFixed(2)} mg/L · {time.format(new Date(frozen.reading.at))}</p>
+      <p>{sensors.map(({ key, name, unit }) =>
+        `${name} ${display(frozen.reading[key], key)}${unit ? ` ${unit}` : ""}`).join(" · ")}</p>
+      {frozen.assumed && <p>Predicción exploratoria con EC a 25 °C asumida.</p>}
+      {saved ? <p role="status">Diferencia guardada: {saved.differenceMgL.toFixed(2)} mg/L.
+        {saved.training && " Referencia añadida a la campaña."}</p> :
+        <form onSubmit={save}>
+          <label>OD medido en esa misma muestra (mg/L)
+            <input value={od} onChange={(event) => setOD(event.target.value)} type="number" min="0" max="50" step="any" required />
+          </label>
+          {difference !== null && <p role="status">Diferencia frente a la sonda: <strong>{difference.toFixed(2)} mg/L</strong></p>}
+          <label>Código de muestra o sesión<input name="group" required maxLength="120" /></label>
+          <p>Usa el mismo código para las lecturas repetidas de una muestra.</p>
+          {frozen.reading.captureId
+            ? <label className="checkbox-row"><input type="checkbox" name="train" /> Agregar la referencia a datos de entrenamiento de la campaña</label>
+            : <p>Para agregar datos de entrenamiento, <a href="#sesiones">inicia una campaña</a> y registra una de sus lecturas.</p>}
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" disabled={busy}>Guardar comparación</button>
+        </form>}
+      <button type="button" disabled={busy} onClick={() => setFrozen(null)}>{saved ? "Registrar otra muestra" : "Cancelar"}</button>
+    </>}
+  </section>;
+}
+
+export default function HomeDashboard({ api, adaptive, live, last, online, receiving, attention = [], stream }) {
   const [catalog, setCatalog] = useState(null);
   const [retry, setRetry] = useState(0);
   const [selection, setSelection] = useState(() => {
@@ -299,6 +355,9 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
         </div>
         <Trend readings={finite(value) && series.at(-1)?.key === activeKey ? series.map((item) => item.value) : []} />
       </section>
+      <ProbeReference api={api} stream={stream} current={updatedAt && receiving ? {
+        reading: last, name: selected.name, model: selected.key, predictionMgL: value, assumed: assumedSelection,
+      } : null} />
       <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} legacy={legacy}
         exploratory={previewResult?.ranking} last={last} labSuggestion={labSuggestion} onChoose={choose} displayed={displayed} />
     </div>
