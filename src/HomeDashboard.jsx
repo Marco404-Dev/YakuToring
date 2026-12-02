@@ -126,14 +126,10 @@ function ModelSimilarityComparison({ models, ranking, exploratory = [], last }) 
   </ul>;
 }
 
-function Recommended({ recommendation, models, adaptive, catalog, legacy, exploratory, last, labSuggestion, onChoose }) {
+function Recommended({ recommendation, models, adaptive, catalog, legacy, exploratory, last, labSuggestion, onChoose, displayed }) {
   const detailId = useId();
   const ranking = adaptive?.ranking || [];
-  const compared = new Map([...(exploratory || []).map((model) => [model.key, model]), ...ranking.map((model) => [model.key, model])]);
-  const closest = [...compared.values()].filter((model) => finite(model.compatibility))
-    .reduce((best, model) => !best || model.compatibility > best.compatibility ? model : best, null);
-  const displayed = recommendation || labSuggestion || closest;
-  const displayedPreview = displayed && !ranking.some((model) => model.key === displayed.key);
+  const displayedPreview = exploratory?.some((model) => model === displayed);
   const current = models.find((item) => item.key === displayed?.key);
   const outside = ranking.filter((model) => model.ood).length;
   const matchLevel = recommendation?.compatibility >= 100 * Math.exp(-.25) ? "alta" : "moderada";
@@ -145,15 +141,15 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy, explor
       <SimilarityRing percent={displayed?.compatibility} />
       <div>
         {displayed && <>
-          {!recommendation && <small>Mayor similitud calculada</small>}
+          {!recommendation && <small>{displayed === legacy ? "Modelo de respaldo" : "Mayor similitud calculada"}</small>}
           {!recommendation && <b>{displayed.name}</b>}
-          <span className="home-match-status">{displayed.ood ? "Fuera del perfil"
+          <span className="home-match-status">{displayed === legacy ? "Similitud sin calcular" : displayed.ood ? "Fuera del perfil"
             : recommendation ? `Compatibilidad ${matchLevel}` : "Dentro del perfil"}</span>
         </>}
         <p>{recommendation
           ? recommendation.status === "evaluated" ? "Recomendación exploratoria. Validación local pendiente." : "La lectura encaja en el perfil del modelo."
           : labSuggestion ? "UPCH V2 encaja en el perfil de esta prueba de laboratorio. Su validación independiente sigue pendiente."
-          : displayed?.ood ? "El modelo más parecido quedó fuera de su perfil. Su estimación es una extrapolación."
+          : displayed && displayed !== legacy && displayed.ood ? "El modelo más parecido quedó fuera de su perfil. Su estimación es una extrapolación."
           : outside && outside === ranking.length ? (outside === 1 ? "El único modelo con similitud calculada quedó fuera de su perfil." : "Todos los modelos comparados quedaron fuera de sus perfiles.")
             : ranking.length ? "Los modelos dentro del perfil aún carecen del respaldo requerido para una recomendación automática."
               : catalog?.error ? "Catálogo no disponible." : "En espera de lecturas comparables."}</p>
@@ -166,7 +162,7 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy, explor
     {adaptive && unavailable !== null && <p className="home-match-count">
       {ranking.length} de {models.length} comparados en vivo{unavailable > 0 && ` · ${unavailable} sin comparar en vivo`}
     </p>}
-    {!recommendation && legacy && <p>El OD de Inicio puede venir del modelo de respaldo. Revísalo como estimación experimental.</p>}
+    {displayed === legacy && legacy && <p>Se muestra el respaldo porque aún no hay una comparación de similitud.</p>}
     <details className="home-explanation">
       <summary aria-controls={detailId}>{recommendation ? "¿Por qué este modelo?" : "¿Por qué no hay recomendación?"}</summary>
       <div id={detailId}>
@@ -240,11 +236,15 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
   } : null;
   const automatic = selection === "auto";
   const automaticModel = adaptive?.automaticSelected;
+  const closest = [...new Map([...exploratory, ...candidates]).values()]
+    .filter((model) => finite(model.compatibility))
+    .reduce((best, model) => !best || model.compatibility > best.compatibility ? model : best, null);
+  const displayed = recommendation || labSuggestion || closest || legacy;
   const selected = automatic
-    ? (finite(automaticModel?.predictionMgL) ? automaticModel : legacy)
+    ? displayed
     : (candidates.get(selection) || (legacy?.key === selection ? legacy : null)
       || exploratory.get(selection));
-  const assumedSelection = !automatic && selected && selected === exploratory.get(selection);
+  const assumedSelection = selected && selected === exploratory.get(selected.key);
   const value = selected?.predictionMgL;
   const activeKey = selected?.key || selection;
   const updatedAt = finite(value) ? last?.at : null;
@@ -264,7 +264,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
     setSelection(key);
     try { localStorage.setItem(preferenceKey, key); } catch {}
   }
-  const manualKey = automatic ? (adaptive?.selected?.key || recommendation?.key || models[0]?.key) : selection;
+  const manualKey = automatic ? (displayed?.key || models[0]?.key) : selection;
   const warning = !online ? "Servidor sin conexión. Las lecturas visibles corresponden a la última recepción."
     : !receiving ? "En espera de datos del Receiver. Revisa la conexión para actualizar la estimación."
     : selected?.ood ? "Las condiciones actuales están fuera del perfil del modelo. Conviene recolectar mediciones locales."
@@ -284,20 +284,23 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
             <strong key={finite(value) ? value.toFixed(2) : "empty"}>{finite(value) ? value.toFixed(2) : "—"}</strong>
             <span>mg/L</span>
           </div>
-          <p>{finite(value) ? selected.name : "Sin estimación disponible"}</p>
+          <p>{selected?.name || "Sin estimación disponible"}</p>
+          {selected && !finite(value) && <p>Sin estimación para esta lectura.</p>}
           <div className="home-update">
             {receiving && <span className="home-pulse" aria-hidden="true" />}
             {updatedAt ? <time dateTime={updatedAt}>Actualizado a las {time.format(new Date(updatedAt))}</time>
               : receiving ? "Sensores en tiempo real" : "En espera de lecturas"}
           </div>
           {finite(value) && <span className="home-model-status">{validation[selected.status]} · {automatic
-            ? selected === legacy ? "Respaldo automático" : "Automático"
-            : assumedSelection ? "Manual exploratorio · EC a 25 °C asumida" : "Manual"}</span>}
+            ? selected === legacy ? "Respaldo automático" : selected.key === automaticModel?.key && !selected.ood
+              ? "Automático" : "Vista exploratoria"
+            : assumedSelection ? "Manual exploratorio" : "Manual"}
+            {selected.ood && " · Fuera del perfil"}{assumedSelection && " · EC a 25 °C asumida"}</span>}
         </div>
         <Trend readings={finite(value) && series.at(-1)?.key === activeKey ? series.map((item) => item.value) : []} />
       </section>
       <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} legacy={legacy}
-        exploratory={previewResult?.ranking} last={last} labSuggestion={labSuggestion} onChoose={choose} />
+        exploratory={previewResult?.ranking} last={last} labSuggestion={labSuggestion} onChoose={choose} displayed={displayed} />
     </div>
     <section className="home-engine" aria-labelledby="home-engine">
       <div className="home-engine-heading">
