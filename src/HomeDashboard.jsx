@@ -17,7 +17,7 @@ const ecosystemModels = [
   ["apalachicola_bay", modelName],
   ["jobos_bay", "Jobos Bay"],
   ["rookery_bay", "Rookery Bay"],
-  ["laboratorio_upch", "Laboratorio UPCH V1"],
+  ["laboratorio_upch", "Laboratorio UPCH V3"],
 ];
 const paths = {
   temperature: "M10 13V5a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0zm2 1v3",
@@ -248,7 +248,10 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
   const [catalog, setCatalog] = useState(null);
   const [retry, setRetry] = useState(0);
   const [selection, setSelection] = useState(() => {
-    try { return localStorage.getItem(preferenceKey) || "auto"; } catch { return "auto"; }
+    try {
+      const saved = localStorage.getItem(preferenceKey);
+      return saved === "laboratorio_upch@v1" ? "auto" : saved || "auto";
+    } catch { return "auto"; }
   });
   const [series, setSeries] = useState([]);
   const [preview, setPreview] = useState(null);
