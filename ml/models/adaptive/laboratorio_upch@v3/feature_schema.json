@@ -1,0 +1,11 @@
+{
+  "features": {
+    "temperatura_c": "°C",
+    "ph": "pH",
+    "conductividad_ms_cm": "mS/cm",
+    "presion_hpa": "hPa"
+  },
+  "target": {
+    "od_mg_l": "mg/L"
+  }
+}

@@ -75,7 +75,8 @@ def scenarios(new, count):
     return pd.concat(batches, ignore_index=True)
 
 
-def run(archive, input_folder, output, registry, version="v2", probe=None):
+def run(archive, input_folder, output, registry, version="v2", probe=None,
+        conductivity="specific_25c"):
     historical, new, references = read_inputs(archive, input_folder)
     if not valid_readings(new, FEATURES).all() or not valid_readings(references, [TARGET]).all():
         raise ValueError("Lecturas de entrada o referencias faltantes o fuera de límites físicos.")
@@ -148,9 +149,9 @@ def run(archive, input_folder, output, registry, version="v2", probe=None):
     metadata = {
         "format": 1, "id": "laboratorio_upch", "version": version,
         "name": f"Laboratorio UPCH {version.upper()}", "environment": "laboratorio",
-        "conductivity": "specific_25c", "status": "experimental", "features": FEATURES,
+        "conductivity": conductivity, "status": "experimental", "features": FEATURES,
         "source": "UPCH histórico original y referencias por sesión · ajuste exploratorio",
-        "validation": "Sin evaluación independiente. EC a 25 °C define el perfil; excluida del ajuste.",
+        "validation": "Sin evaluación independiente. La EC del dispositivo define el perfil y queda excluida del ajuste.",
         "trainedAt": datetime.now(timezone.utc).isoformat(),
         "configuration": {**chosen["configuration"], "ignored_features": [FEATURES[2]],
                           "weight_per_recent_session": chosen["weight_per_recent_session"]},
@@ -198,6 +199,8 @@ if __name__ == "__main__":
     parser.add_argument("--registry", type=Path, default=storage())
     parser.add_argument("--version", default="v2")
     parser.add_argument("--probe", type=Path)
+    parser.add_argument("--conductivity", choices=("specific_25c", "device_provisional"),
+                        default="specific_25c")
     args = parser.parse_args()
     run(args.archive, args.input, args.output, args.registry, args.version,
-        pd.read_csv(args.probe) if args.probe else None)
+        pd.read_csv(args.probe) if args.probe else None, args.conductivity)
