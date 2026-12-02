@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "laboratorio_upch",
+  "version": "v3",
+  "name": "Laboratorio UPCH V3",
+  "environment": "laboratorio",
+  "conductivity": "device_provisional",
+  "status": "experimental",
+  "features": [
+    "temperatura_c",
+    "ph",
+    "conductividad_ms_cm",
+    "presion_hpa"
+  ],
+  "source": "UPCH histórico original y referencias por sesión · ajuste exploratorio",
+  "validation": "Sin evaluación independiente. La EC del dispositivo define el perfil y queda excluida del ajuste.",
+  "trainedAt": "2026-12-02T22:53:36.069954+00:00",
+  "configuration": {
+    "iterations": 80,
+    "depth": 2,
+    "learning_rate": 0.04,
+    "l2_leaf_reg": 8,
+    "random_seed": 42,
+    "ignored_features": [
+      "conductividad_ms_cm"
+    ],
+    "weight_per_recent_session": 2.0
+  },
+  "calibration": {
+    "id": "tds-1413-199.82-alpha02-ec25",
+    "K_EC": 7.071364227805025,
+    "alpha": 0.02,
+    "reference_c": 25
+  },
+  "sha256": "480a54fec8d9a505575c5872333d1a92d2d00369de275cee5f2c645a1d63f529"
+}

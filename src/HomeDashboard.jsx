@@ -148,7 +148,7 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy, explor
         </>}
         <p>{recommendation
           ? recommendation.status === "evaluated" ? "Recomendación exploratoria. Validación local pendiente." : "La lectura encaja en el perfil del modelo."
-          : labSuggestion ? "UPCH V2 encaja en el perfil de esta prueba de laboratorio. Su validación independiente sigue pendiente."
+          : labSuggestion ? `${labSuggestion.name} encaja en el perfil de esta prueba de laboratorio. Su validación independiente sigue pendiente.`
           : displayed && displayed !== legacy && displayed.ood ? "El modelo más parecido quedó fuera de su perfil. Su estimación es una extrapolación."
           : outside && outside === ranking.length ? (outside === 1 ? "El único modelo con similitud calculada quedó fuera de su perfil." : "Todos los modelos comparados quedaron fuera de sus perfiles.")
             : ranking.length ? "Los modelos dentro del perfil aún carecen del respaldo requerido para una recomendación automática."
@@ -157,7 +157,7 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy, explor
       </div>
     </div>
     {!recommendation && labSuggestion && <button className="home-lab-choice" type="button" onClick={() => onChoose(labSuggestion.key)}>
-      Usar UPCH V2 en modo manual
+      Usar {labSuggestion.name} en modo manual
     </button>}
     {adaptive && unavailable !== null && <p className="home-match-count">
       {ranking.length} de {models.length} comparados en vivo{unavailable > 0 && ` · ${unavailable} sin comparar en vivo`}
@@ -275,7 +275,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
   const previewReady = receiving && Boolean(at) && [temperature, ph, conductivity].every(finite);
   const previewResult = previewReady && preview?.at === at ? preview : null;
   const exploratory = new Map((previewResult?.ranking || []).map((item) => [item.key, item]));
-  const upchKey = "laboratorio_upch@v2";
+  const upchKey = candidates.has("laboratorio_upch@v3") ? "laboratorio_upch@v3" : "laboratorio_upch@v2";
   const labCandidate = candidates.get(upchKey) || exploratory.get(upchKey);
   const labSuggestion = labCandidate && !labCandidate.ood && finite(labCandidate.compatibility)
     && finite(labCandidate.predictionMgL)
