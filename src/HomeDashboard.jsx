@@ -126,19 +126,21 @@ function ModelSimilarityComparison({ models, ranking, exploratory = [], last }) 
   </ul>;
 }
 
-function Recommended({ recommendation, models, adaptive, catalog, legacy, exploratory, last }) {
+function Recommended({ recommendation, models, adaptive, catalog, legacy, exploratory, last, labSuggestion, onChoose }) {
   const detailId = useId();
   const ranking = adaptive?.ranking || [];
-  const closest = ranking.filter((model) => finite(model.compatibility))
+  const compared = new Map([...(exploratory || []).map((model) => [model.key, model]), ...ranking.map((model) => [model.key, model])]);
+  const closest = [...compared.values()].filter((model) => finite(model.compatibility))
     .reduce((best, model) => !best || model.compatibility > best.compatibility ? model : best, null);
-  const displayed = recommendation || closest;
+  const displayed = recommendation || labSuggestion || closest;
+  const displayedPreview = displayed && !ranking.some((model) => model.key === displayed.key);
   const current = models.find((item) => item.key === displayed?.key);
   const outside = ranking.filter((model) => model.ood).length;
   const matchLevel = recommendation?.compatibility >= 100 * Math.exp(-.25) ? "alta" : "moderada";
   const unavailable = catalog?.models ? Math.max(0, models.length - ranking.length) : null;
   return <section className="home-recommended" aria-labelledby="home-recommendation">
     <h2 id="home-recommendation">Modelo recomendado</h2>
-    <strong>{recommendation?.name || "Ningún modelo recomendado"}</strong>
+    <strong>{recommendation?.name || (labSuggestion ? "Sugerencia exploratoria" : "Ningún modelo recomendado")}</strong>
     <div className={`home-match${displayed?.ood ? " home-match-outside" : ""}`}>
       <SimilarityRing percent={displayed?.compatibility} />
       <div>
@@ -150,13 +152,19 @@ function Recommended({ recommendation, models, adaptive, catalog, legacy, explor
         </>}
         <p>{recommendation
           ? recommendation.status === "evaluated" ? "Recomendación exploratoria. Validación local pendiente." : "La lectura encaja en el perfil del modelo."
+          : labSuggestion ? "UPCH V2 encaja en el perfil de esta prueba de laboratorio. Su validación independiente sigue pendiente."
+          : displayed?.ood ? "El modelo más parecido quedó fuera de su perfil. Su estimación es una extrapolación."
           : outside && outside === ranking.length ? (outside === 1 ? "El único modelo con similitud calculada quedó fuera de su perfil." : "Todos los modelos comparados quedaron fuera de sus perfiles.")
             : ranking.length ? "Los modelos dentro del perfil aún carecen del respaldo requerido para una recomendación automática."
               : catalog?.error ? "Catálogo no disponible." : "En espera de lecturas comparables."}</p>
+        {displayedPreview && <small className="home-preview-label">Comparación exploratoria · EC a 25 °C asumida</small>}
       </div>
     </div>
+    {!recommendation && labSuggestion && <button className="home-lab-choice" type="button" onClick={() => onChoose(labSuggestion.key)}>
+      Usar UPCH V2 en modo manual
+    </button>}
     {adaptive && unavailable !== null && <p className="home-match-count">
-      {ranking.length} de {models.length} con similitud calculada{unavailable > 0 && ` · ${unavailable} sin comparar`}
+      {ranking.length} de {models.length} comparados en vivo{unavailable > 0 && ` · ${unavailable} sin comparar en vivo`}
     </p>}
     {!recommendation && legacy && <p>El OD de Inicio puede venir del modelo de respaldo. Revísalo como estimación experimental.</p>}
     <details className="home-explanation">
@@ -205,6 +213,13 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
   const previewReady = receiving && Boolean(at) && [temperature, ph, conductivity].every(finite);
   const previewResult = previewReady && preview?.at === at ? preview : null;
   const exploratory = new Map((previewResult?.ranking || []).map((item) => [item.key, item]));
+  const upchKey = "laboratorio_upch@v2";
+  const labCandidate = candidates.get(upchKey) || exploratory.get(upchKey);
+  const labSuggestion = labCandidate && !labCandidate.ood && finite(labCandidate.compatibility)
+    && finite(labCandidate.predictionMgL)
+    && [...new Map([...exploratory, ...candidates]).values()].every((model) =>
+      !finite(model.compatibility) || model.compatibility <= labCandidate.compatibility)
+    ? labCandidate : null;
   useEffect(() => {
     if (!previewReady) return;
     let active = true;
@@ -227,7 +242,9 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
   const automaticModel = adaptive?.automaticSelected;
   const selected = automatic
     ? (finite(automaticModel?.predictionMgL) ? automaticModel : legacy)
-    : (candidates.get(selection) || (legacy?.key === selection ? legacy : null));
+    : (candidates.get(selection) || (legacy?.key === selection ? legacy : null)
+      || exploratory.get(selection));
+  const assumedSelection = !automatic && selected && selected === exploratory.get(selection);
   const value = selected?.predictionMgL;
   const activeKey = selected?.key || selection;
   const updatedAt = finite(value) ? last?.at : null;
@@ -273,11 +290,14 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
             {updatedAt ? <time dateTime={updatedAt}>Actualizado a las {time.format(new Date(updatedAt))}</time>
               : receiving ? "Sensores en tiempo real" : "En espera de lecturas"}
           </div>
-          {finite(value) && <span className="home-model-status">{validation[selected.status]} · {automatic ? "Automático" : "Manual"}</span>}
+          {finite(value) && <span className="home-model-status">{validation[selected.status]} · {automatic
+            ? selected === legacy ? "Respaldo automático" : "Automático"
+            : assumedSelection ? "Manual exploratorio · EC a 25 °C asumida" : "Manual"}</span>}
         </div>
         <Trend readings={finite(value) && series.at(-1)?.key === activeKey ? series.map((item) => item.value) : []} />
       </section>
-      <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} legacy={legacy} exploratory={previewResult?.ranking} last={last} />
+      <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} legacy={legacy}
+        exploratory={previewResult?.ranking} last={last} labSuggestion={labSuggestion} onChoose={choose} />
     </div>
     <section className="home-engine" aria-labelledby="home-engine">
       <div className="home-engine-heading">

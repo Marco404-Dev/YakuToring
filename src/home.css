@@ -92,6 +92,7 @@
 .home-ring-caption b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .home-ring-caption small { font-size: .72rem; }
 .home-match-count { padding-top: .55rem; border-top: 1px solid var(--line); }
+.home-lab-choice { margin-top: .7rem; min-height: 2.75rem; }
 .home-explanation, .home-models { margin-top: .85rem; }
 .home-explanation summary, .home-models summary { display: list-item; cursor: pointer; font-weight: 600; padding: .35rem 0; }
 .home-explanation[open] > div, .home-models[open] ul, .home-select { animation: home-entry 180ms ease-out; }
