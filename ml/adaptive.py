@@ -278,7 +278,11 @@ class Registry:
             count = int(nearby.sum())
             prediction = (model(current, timestamp) if callable(model)
                           else float(model.predict(current, thread_count=1)))
+            input_ranges = [{"feature": feature, "value": float(value), "minimum": float(lo),
+                             "maximum": float(hi), "outside": bool(value < lo or value > hi)}
+                            for feature, value, lo, hi in zip(FEATURES[:size], current, p["minimum"], p["maximum"])]
             ranking.append({"key": key, "name": meta["name"], "status": meta["status"], "ood": ood,
+                            "inputRanges": input_ranges,
                             "compatibility": float(100 * np.exp(-np.median(ratios) ** 2)),
                             "predictionMgL": prediction if prediction is not None and np.isfinite(prediction) else None,
                             "globalMae": metrics.get("mae") if metrics.get("independent") else None,

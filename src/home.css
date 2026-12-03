@@ -170,3 +170,14 @@
 @media (prefers-reduced-motion: reduce) {
   .home-dashboard *, .home-dashboard *::before, .home-dashboard *::after { animation: none; transition: none; }
 }
+
+/* Physical OD and profile controls */
+.physical-od { display:grid; gap:.65rem; }
+.physical-od .home-sensors { grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+.physical-od label { display:grid; gap:.35rem; min-width:0; }
+.physical-od input,.physical-od select { width:100%; min-width:0; box-sizing:border-box; }
+.physical-od details { min-width:0; padding:.7rem 0; border-top:1px solid var(--line); }
+.physical-od summary { cursor:pointer; font-weight:600; }
+.physical-ranges { display:grid; gap:.5rem; list-style:none; padding:0; }
+.physical-ranges li { display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:.5rem; padding:.5rem 0; border-bottom:1px solid var(--line); font-size:.85rem; }
+@media(max-width:600px){.physical-ranges li {grid-template-columns:1fr; gap:.2rem;}}

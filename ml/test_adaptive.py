@@ -59,7 +59,13 @@ class AdaptiveTest(unittest.TestCase):
         result = registry.predict([[24, 7, 2, 999]], "device_provisional")
         self.assertAlmostEqual(result["predictionMgL"], 8.092598471570232)
         self.assertIsNone(result["selected"]["localMae"])
-        self.assertTrue(registry.predict([[55, 12, 50, 1100]], "device_provisional")["selected"]["ood"])
+        outside = registry.predict([[55, 12, 50, 1100]], "device_provisional")["selected"]
+        self.assertTrue(outside["ood"])
+        self.assertEqual([row["feature"] for row in outside["inputRanges"]], FEATURES)
+        self.assertTrue(any(row["outside"] for row in outside["inputRanges"]))
+        self.assertEqual(outside["inputRanges"][0]["value"], 55)
+        for row in outside["inputRanges"]:
+            self.assertEqual(row["outside"], row["value"] < row["minimum"] or row["value"] > row["maximum"])
         registry.settings("disable", key)
         self.assertIsNone(Registry(self.db, [destination]).describe()["manual"])
 

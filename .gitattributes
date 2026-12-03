@@ -1,0 +1,3 @@
+# Conservar bytes originales de metadatos verificados por SHA-256.
+ml/models/comparison/deep_learning_08/08_MLP_128-64-32_experimental.json -text
+ml/models/comparison/hibrido_09/09_mezcla_ponderada_experimental.json -text
