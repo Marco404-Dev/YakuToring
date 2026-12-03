@@ -3,6 +3,7 @@ import { equilibrium, salinityProxy, compareEquilibrium } from "./physicalOD.js"
 
 const show = (v, digits=3) => Number.isFinite(v) ? v.toFixed(digits) : "No disponible";
 const parse = (v) => v.trim() === "" ? null : Number(v);
+const labels = {temperatura_c:["Temperatura","°C"],ph:["pH",""],conductividad_ms_cm:["Conductividad","mS/cm"],presion_hpa:["Presión atmosférica","hPa"]};
 export default function PhysicalODPanel({ last, receiving, online, selected }) {
   const [mode, setMode] = useState("");
   const [manual, setManual] = useState("");
@@ -25,18 +26,20 @@ export default function PhysicalODPanel({ last, receiving, online, selected }) {
   const complete = ["temperature","ph","conductivity","pressure"].every(k=>Number.isFinite(last?.[k]));
   const valid = complete && last.ph>=0 && last.ph<=14 && last.conductivity>=0 && last.pressure>0;
   const prediction = !scenario && live && valid && Number.isFinite(selected?.predictionMgL) ? selected.predictionMgL : null;
+  const ranges = !scenario && live && valid && Array.isArray(selected?.inputRanges) ? selected.inputRanges : [];
+  const outside = ranges.filter(row => row.outside);
   function example() {
     setScenario(true);setScenarioT("30");setScenarioS("35");setScenarioP("1013.25");
     setRefT("25");setRefS("35");setRefP("1013.25");
   }
   function download() {
-    const columns = ["origen","fecha_lectura","temperatura_c","ph","conductividad_ms_cm","presion_hpa","salinidad_g_kg","metodo_salinidad","od_equilibrio_mg_l","od_estimado_ml_mg_l","modelo","modo_seleccion","estado_entradas","referencia_temperatura_c","referencia_salinidad_g_kg","referencia_presion_hpa","referencia_tipo","referencia_equilibrio_mg_l","diferencia_mg_l","cambio_relativo_pct"];
-    const values = [origin,scenario?"":last?.at,t,scenario?"":last?.ph,scenario?"":last?.conductivity,p,s,scenario?"escenario":mode,current,prediction,prediction===null?"":selected?.key||selected?.name,prediction===null?"":selected?.selectionMode||"",scenario?"no aplica":!valid?"revisar entradas":selected?.ood?"fuera del perfil":"sin garantía de precisión",parse(refT),parse(refS),parse(refP),reference===null?"":"escenario declarado",reference,delta?.difference,delta?.relative];
+    const columns = ["origen","fecha_lectura","temperatura_c","ph","conductividad_ms_cm","presion_hpa","salinidad_g_kg","metodo_salinidad","od_equilibrio_mg_l","od_estimado_ml_mg_l","modelo","modo_seleccion","estado_entradas","referencia_temperatura_c","referencia_salinidad_g_kg","referencia_presion_hpa","referencia_tipo","referencia_equilibrio_mg_l","diferencia_mg_l","cambio_relativo_pct","rangos_perfil_json"];
+    const values = [origin,scenario?"":last?.at,t,scenario?"":last?.ph,scenario?"":last?.conductivity,p,s,scenario?"escenario":mode,current,prediction,prediction===null?"":selected?.key||selected?.name,prediction===null?"":selected?.selectionMode||"",scenario?"no aplica":!valid?"revisar entradas":selected?.ood?"fuera del perfil":"sin garantía de precisión",parse(refT),parse(refS),parse(refP),reference===null?"":"escenario declarado",reference,delta?.difference,delta?.relative, ranges.length ? JSON.stringify(ranges) : ""];
     const cell = v => '"' + String(v??"").replaceAll('"','""') + '"';
     const blob=new Blob([columns.join(",")+"\n"+values.map(cell).join(",")+"\n"],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="yakutoring-analisis-fisico.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  return <section className="home-engine" aria-labelledby="physical-od-title">
+  return <section className="home-engine physical-od" aria-labelledby="physical-od-title">
     <div className="home-engine-heading"><h2 id="physical-od-title">Referencia física y condiciones de uso</h2></div>
     <p>El equilibrio con el aire es una referencia calculada; no mide el OD actual ni define por sí solo la salud del agua.</p>
     <div className="home-mode" role="group" aria-label="Procedencia del cálculo">
@@ -60,10 +63,22 @@ export default function PhysicalODPanel({ last, receiving, online, selected }) {
     </>}
     <div className="home-sensors">
       <div className="home-sensor"><div><h2>OD de equilibrio aproximado</h2><strong>{show(current)}</strong> <span>mg/L</span></div></div>
-      <div className="home-sensor"><div><h2>OD estimado por ML</h2><strong>{show(prediction)}</strong> <span>mg/L</span><p>{prediction===null?"Sin estimación asociada":selected?.name}</p></div></div>
+      <div className="home-sensor"><div><h2>OD estimado por ML</h2><strong>{show(prediction)}</strong> <span>mg/L</span><p>{prediction===null?"Sin estimación asociada":selected?.name}</p>{prediction!==null && <small>{selected.key} · {selected.selectionMode}</small>}</div></div>
     </div>
     <p role="status">{current===null?"Revisar entradas físicas: temperatura 0–40 °C, salinidad 0–40 g/kg y presión 507–1114 hPa.": "Cálculo físico dentro de su dominio nominal; no garantiza precisión predictiva."}</p>
     {!scenario && <p role="status">{!valid?"Revisar condiciones: entradas ausentes o inválidas.":selected?.ood?"Revisar condiciones: fuera del perfil del modelo.":"Entradas completas; esto no garantiza precisión."}</p>}
+    {!scenario && <details open>
+      <summary>Rangos de entrada del modelo seleccionado</summary>
+      {ranges.length ? <>
+        <p>Perfil de {selected.name}. Estos límites pertenecen al modelo cargado, no son umbrales ecológicos ni garantía de precisión.</p>
+        <ul className="physical-ranges">{ranges.map(row => <li key={row.feature}>
+          <strong>{labels[row.feature]?.[0] || row.feature}</strong>
+          <span>{show(row.value)} {labels[row.feature]?.[1]} · perfil {show(row.minimum)} a {show(row.maximum)}</span>
+          <span>{row.outside ? "Fuera del rango — revisar" : "Dentro del rango"}</span>
+        </li>)}</ul>
+        <p role="status">{outside.length ? "Revisar " + outside.map(row => labels[row.feature]?.[0] || row.feature).join(", ") + "; verificar unidades y calibración." : selected.ood ? "Aunque las entradas estén dentro de sus rangos individuales, el perfil conjunto puede quedar fuera de distribución." : "No se garantiza precisión por estar dentro del perfil."}</p>
+      </> : <p>Rangos no disponibles para esta lectura o modelo. No se inventan límites del v3 de laboratorio.</p>}
+    </details>}
     <details open><summary>Comparar con escenario de referencia</summary>
       <div className="home-sensors">
         <label>Temperatura (°C)<input type="number" value={refT} onChange={e=>setRefT(e.target.value)} /></label>
