@@ -32,3 +32,9 @@ El equilibrio con aire no es OD real ni máximo absoluto. El pH no participa dir
 Fuentes: [USGS DOTABLES](https://water.usgs.gov/water-resources/software/DOTABLES/), [Benson y Krause](https://doi.org/10.4319/lo.1984.29.3.0620), [USGS OD](https://www.usgs.gov/water-science-school/science/dissolved-oxygen-and-water), [EPA medición OD](https://www.epa.gov/quality/field-measurement-dissolved-oxygen).
 
 Fuentes internas entregadas por el usuario: QUE_INTEGRAR_EN_YAKUTORING.txt (rev. 2) y YakuToring_Guia_Exposicion_y_Defensa.pdf. Los artefactos locales que sustentan la elección de v3 aún deben recuperarse y verificarse.
+
+## Verificación de continuación (02/12/2026, Lima)
+
+- Las tres pruebas de `server/physical-od.test.js` pasaron en Node 22.16.0, sobre copia aislada de los dos archivos del repositorio. No se ejecutó la suite completa ni el build por falta de acceso de red en el entorno de ejecución.
+- Se añadieron rangos individuales del perfil realmente cargado a la respuesta adaptativa, panel y CSV. Las banderas conservan el criterio anterior; la distancia conjunta puede quedar fuera del perfil aun si los límites individuales se cumplen. La prueba Python añadida todavía requiere ejecución.
+- Documentación académica publicada en [PI_Equipo_09](https://github.com/Marco404-Dev/PI_Equipo_09). No se ha modificado main de esta aplicación ni se ha desplegado.
