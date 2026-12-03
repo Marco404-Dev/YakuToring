@@ -12,6 +12,12 @@ La barra lateral ofrece **Inicio**, **Monitoreo**, **Análisis ambiental**, **Al
 
 La [guía de arquitectura y metodología](OBSERVATORIO.md) describe el respaldo, la reproducción del entrenamiento, los artefactos, las pruebas y las limitaciones de la validación en Perú.
 
+## Análisis físico y adaptación local (desarrollo)
+
+El panel de Inicio incorpora OD de equilibrio aproximado, comparación entre escenarios declarados, controles de rango del modelo cargado y exportación CSV. El cálculo físico no mide OD real. No se calcula salinidad sin escoger un supuesto explícito.
+
+La guía local del 01/12/2026 documenta CatBoost v3 y v3 calibrado; **no están integrados todavía**. El catálogo conserva UPCH V1 y los modelos NOAA sin cambios. Consulta [integración física y laboratorio](INTEGRACION_FISICA_LABORATORIO.md) y [repositorio académico del Equipo 09](https://github.com/Marco404-Dev/PI_Equipo_09).
+
 ## Oxígeno disuelto estimado · EXPERIMENTAL
 
 **Recomendación ambiental** reúne el registro de versiones, la selección automática o manual y la evidencia de evaluación. **Entrenamiento personalizado**, en Historial, vincula el OD de una sonda con capturas de campaña y entrena CatBoost en segundo plano. [Arquitectura, formatos e incorporación de nuevos modelos](INTEGRACION_NUEVOS_MODELOS.md).
