@@ -53,3 +53,21 @@ El usuario pidió usar LightningMat y entregar una rama con pull request, conser
 El acceso específico de este PC, `ABRIR_YAKUTORING_LOCAL.cmd`, permanece fuera del repositorio y abre la instancia local preparada en `127.0.0.1:3013`; no es el agente serial Heltec existente. Se comprobó inicio autenticado, `healthz: ok`, disponibilidad de Qwen y una inferencia real de v3 calibrado de 7,832164104507101 mg/L. Las credenciales y los registros privados permanecen en `.local`, fuera de Git.
 
 La web pública Vercel devolvió HTTP 200 y Render respondió `status: ok`. Esto verifica disponibilidad del despliegue existente; las nuevas funciones del PR no se dan por desplegadas. [Instrucciones de uso](COMO_ABRIR_Y_COMPROBAR.md).
+
+## Revisión del agente y compatibilidad · 03/12/2026
+
+Esta ronda conserva los artefactos y los flujos anteriores. Los cambios de ejecución se concentran en `server/research-agent.js`, su panel y un ajuste de tres líneas en `HomeDashboard.jsx`, necesario para respetar la selección confirmada de laboratorio. No cambia el entrenamiento, las métricas, el flujo Hach, autenticación, serial/LoRa, colección, ni el enrutamiento previo del backend.
+
+Se reprodujeron tres fallos antes de corregirlos: pérdida de un cálculo válido ante una interrupción posterior de Ollama; rechazo de un borrador final vacío pese a tener resultados; y reporte sin entradas, avisos específicos de rango o errores parciales. Ahora se conservan resultados verificados, se muestra una consulta incompleta de forma explícita y el plazo total cubre también las herramientas. Las llamadas inválidas se rechazan antes de ejecutar funciones.
+
+También se reprodujo que Inicio podía mostrar una sugerencia UPCH de 6,30 mg/L sobre la salida de laboratorio de 7,83 mg/L en un fixture simulado. El ajuste prioriza el resultado del monitor Hach cuando ese entorno está configurado, conserva la selección manual y el orden previo en manglar, y reconoce el aviso «fuera del rango local». La prueba renderiza el componente real y comprueba los tres comportamientos.
+
+Comprobaciones finales:
+
+- **61 pruebas Node aprobadas, sin omisiones**, incluidas 16 del agente y el caso de prioridad de Inicio; **39 Python aprobadas**. Compilación Vite correcta.
+- **Ocho consultas reales Qwen/CatBoost** completadas: comparación física, estimación, registro vacío, evidencia, alcance ecológico, salinidad faltante, sensores faltantes y extrapolación simulada. Traza en [evidencia ampliada](evidencia_agente_revision_20261203.json).
+- **Prueba HTTP existente aprobada:** acceso, sesión, CSRF, archivos privados, polling y validaciones. Sin abrir COM, registrar muestras ni enviar mensajes.
+- **Interfaz en instancia aislada:** acceso con fixture de prueba; botones del agente, consulta real y traza; laboratorio 7,832 mg/L y comparación -0,536 mg/L / -7,908 %. Se amplió solo el área de consulta del agente tras detectar que quedaba estrecha. Sin errores de consola observados. La instancia aislada se detuvo al terminar.
+- La instancia de uso local `127.0.0.1:3013` se dejó con la compilación y el agente actualizados. Los archivos personales de exposición permanecen fuera del repositorio.
+
+Las pruebas de fallos y selección usan respuestas controladas o fixtures simulados; las ocho consultas adicionales usan Ollama real. Ninguna de estas comprobaciones es una validación independiente de precisión ni acredita sensores, alcance LoRa o despliegue en campo. No se fusiona main ni se despliega producción en esta ronda.

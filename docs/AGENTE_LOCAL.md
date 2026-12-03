@@ -46,6 +46,12 @@ El modelo elige las herramientas, el servidor valida sus argumentos y ejecuta fu
 
 Las respuestas cuantitativas se componen desde los resultados validados de las herramientas, no desde la aritmética escrita por el LLM. En la prueba real Qwen calculó bien dos equilibrios y redactó mal su cambio porcentual; por eso el servidor reutiliza la función física para componer la comparación. La IA selecciona herramientas y los comentarios generales siguen siendo generados, con sus límites. El campo `answerSource` distingue `tool_results` de `language_model`.
 
+El reporte de laboratorio muestra los cuatro valores utilizados y cuáles quedan fuera del rango local. La consulta de evidencia explica el intercambio entre menor máximo observado y mayor MAE del calibrado. Al consultar lecturas se resume la última disponible y se conservan los faltantes como «sin dato».
+
+Si Ollama falla después de un cálculo válido, se conservan ese resultado y su traza con el aviso **Respuesta parcial**; una herramienta fallida se indica aunque otras funcionen. El tiempo total también limita una herramienta que no responde. El campo `complete: false` describe una consulta incompleta, no una medida de confianza del modelo. Si no se obtuvo ningún resultado verificable, no se fabrica una predicción.
+
+El panel ofrece tres ejemplos que completan la consulta sin ejecutarla automáticamente. Durante el cálculo evita editar o enviar otra pregunta. Si falla la comprobación de conexión, no conserva un estado anterior de disponibilidad. Las respuestas muestran qué pregunta se respondió; cada consulta sigue siendo independiente.
+
 Las herramientas no aceptan comandos, SQL, archivos o URLs arbitrarios. No entrenan, modifican registros ni envían WhatsApp. El agente utiliza los permisos ya existentes de la aplicación, una consulta simultánea, un máximo de cuatro rondas y ocho llamadas, un tiempo total de espera limitado y contexto acotado. No se transmiten secretos de WhatsApp al modelo. Las preguntas no se guardan como historial de conversación; cada una es independiente.
 
 ## Consultas para la demostración
@@ -64,4 +70,4 @@ Para repetir la prueba real con Ollama ya preparado y el entorno Python instalad
 node scripts/probar-agente-local.mjs
 ```
 
-Ejecuta cinco consultas con datos declarados, sin dispositivo ni registros reales añadidos. Guarda la traza en `.local/agente-prueba-real.json`. No descarga modelos, entrena ML ni envía mensajes. La ejecución registrada el 03/12/2026 se conserva en `docs/evidencia_agente_local.json`.
+Ejecuta ocho consultas con datos declarados, sin dispositivo ni registros reales añadidos. Incluye salinidad faltante, sensores incompletos y un escenario simulado fuera del rango local. Guarda la traza en `.local/agente-prueba-real.json`. No descarga modelos, entrena ML ni envía mensajes. La ejecución inicial de cinco consultas se conserva en `docs/evidencia_agente_local.json`; la revisión ampliada está en [evidencia de ocho consultas](evidencia_agente_revision_20261203.json). Estas pruebas no garantizan la calidad de cualquier respuesta del LLM ni la precisión de OD.

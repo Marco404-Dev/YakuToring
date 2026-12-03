@@ -35,6 +35,18 @@ const cases = [
     "limites",
     "Si el oxígeno de equilibrio baja, ¿puedo afirmar que el manglar está enfermo o que consumió oxígeno? Responde brevemente.",
   ],
+  [
+    "salinidad_faltante",
+    "Calcula el oxígeno de equilibrio a 30 °C y 1013.25 hPa. No conozco la salinidad; no la asumas.",
+  ],
+  [
+    "sensores_faltantes",
+    "Estima OD de laboratorio con temperatura 25 °C. Me faltan pH, conductividad y presión. No inventes los datos.",
+  ],
+  [
+    "fuera_de_rango",
+    "Ejecuta v3 calibrado con 35 °C, pH 7, conductividad anotada 1.4 mS/cm y presión 1013.25 hPa. Son datos de simulación. Indica qué entradas quedan fuera del rango local, sin garantizar precisión.",
+  ],
 ];
 const results = [];
 try {
@@ -58,7 +70,11 @@ try {
     });
     fs.writeFileSync(
       path.join(root, ".local/agente-prueba-real.json"),
-      JSON.stringify({ status, results }, null, 2),
+      JSON.stringify(
+        { testedAt: new Date().toISOString(), status, results },
+        null,
+        2,
+      ),
     );
     console.log(
       JSON.stringify({
@@ -103,6 +119,36 @@ try {
       .trace.some((item) => item.tool === "consultar_evidencia")
   )
     throw new Error("No se consultó la evidencia real");
+  for (const id of ["salinidad_faltante", "sensores_faltantes"]) {
+    const result = results.find((item) => item.id === id);
+    if (
+      result.trace.some(
+        (item) =>
+          [
+            "estimar_laboratorio",
+            "calcular_equilibrio",
+            "comparar_equilibrio",
+          ].includes(item.tool) && !item.result?.error,
+      )
+    )
+      throw new Error(`Se calculó con datos faltantes en ${id}`);
+    if (!/falta|necesit|proporcio/i.test(result.answer))
+      throw new Error(`No se pidieron los datos faltantes en ${id}`);
+  }
+  const extrapolation = results.find((item) => item.id === "fuera_de_rango");
+  const prediction = extrapolation.trace.find(
+    (item) => item.tool === "estimar_laboratorio",
+  )?.result?.predictions?.[0];
+  if (
+    !prediction ||
+    prediction.origin !== "simulacion" ||
+    !prediction.outsideLocalRanges.includes("temperatura_c") ||
+    !prediction.outsideLocalRanges.includes("presion_hpa") ||
+    !extrapolation.answer.includes("presión atmosférica")
+  )
+    throw new Error(
+      "No se mostró la extrapolación con entradas y procedencia explícitas",
+    );
   console.log(
     "Pruebas de integración con el modelo local real completadas. No validan precisión de OD ni fiabilidad universal del LLM.",
   );
