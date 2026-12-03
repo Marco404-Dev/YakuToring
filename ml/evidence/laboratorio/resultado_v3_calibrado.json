@@ -1,0 +1,40 @@
+{
+  "fecha": "2026-11-30",
+  "n": 18,
+  "evaluacion_procedimiento": {
+    "n": 18.0,
+    "MAE_mg_l": 0.3974600147949396,
+    "RMSE_mg_l": 0.5601546357013988,
+    "error_maximo_mg_l": 1.5806315442557768,
+    "R2": 0.01902062793399817,
+    "sesgo_mg_l": -0.10959881445338146,
+    "porcentaje_error_hasta_0_5": 66.66666666666666
+  },
+  "referencia_v3": {
+    "n": 18.0,
+    "MAE_mg_l": 0.33998275165333436,
+    "RMSE_mg_l": 0.5543086187667144,
+    "error_maximo_mg_l": 1.7099993702281875,
+    "R2": 0.03938963360512715,
+    "sesgo_mg_l": 0.10689224831673262,
+    "porcentaje_error_hasta_0_5": 77.77777777777779
+  },
+  "referencia_rf": {
+    "n": 18.0,
+    "MAE_mg_l": 0.35081343309468455,
+    "RMSE_mg_l": 0.54299400563241,
+    "error_maximo_mg_l": 1.673620560134312,
+    "R2": 0.07820557589389943,
+    "sesgo_mg_l": -0.0004304607892118284,
+    "porcentaje_error_hasta_0_5": 72.22222222222221
+  },
+  "reduce_maximo": true,
+  "reduce_mae": false,
+  "datos_ya_explorados": true,
+  "validacion_independiente": false,
+  "grupos_reales_desconocidos": true,
+  "limite_correccion_mg_l": 0.25,
+  "desarrollo_adaptativo": true,
+  "dataset_sha256": "35870c57b434b7dd1cca468d089213ab0dab2a10767cf48818cad4d892d94a08",
+  "correccion_final_mg_l": -0.25
+}

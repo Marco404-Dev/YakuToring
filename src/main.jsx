@@ -4,7 +4,11 @@ import "./style.css";
 import MLPanel from "./MLPanel.jsx";
 import ExperimentalODPanel from "./ExperimentalODPanel.jsx";
 import CollectionPanel from "./CollectionPanel.jsx";
-import { AdaptiveReading, ModelPanel, TrainingPanel } from "./AdaptivePanels.jsx";
+import {
+  AdaptiveReading,
+  ModelPanel,
+  TrainingPanel,
+} from "./AdaptivePanels.jsx";
 import HomeDashboard from "./HomeDashboard.jsx";
 import ComparisonPanel from "./ComparisonPanel.jsx";
 import Datasets from "./Datasets.jsx";
@@ -25,19 +29,15 @@ import {
   useReference,
 } from "./Workspace.jsx";
 import { describe, reviewReadings } from "./environment.js";
-import {
-  Dialog,
-  Guidance,
-  Help,
-  OxygenGuide,
-  Status,
-} from "./Guidance.jsx";
+import { Dialog, Guidance, Help, OxygenGuide, Status } from "./Guidance.jsx";
 import { connectionStatus } from "./interpretation.js";
 import "./premium.css";
 import { ReferenceSettings, ReferenceStrip } from "./EnvironmentalControls.jsx";
 import { defaults, evaluateReference, referenceBand } from "./thresholds.js";
 import { diagnosticValues } from "../server/templates.js";
 import environments from "../config/environments.json";
+import { LaboratoryPanel, ProjectEvidence } from "./ResearchPanels.jsx";
+import AgentPanel from "./AgentPanel.jsx";
 const local = (at) =>
   at
     ? new Date(at).toLocaleString("es-PE", { timeZone: "America/Lima" })
@@ -55,7 +55,9 @@ async function api(route, body) {
           body: JSON.stringify(body),
         }
       : {}),
-    signal: AbortSignal.timeout(50000),
+    signal: AbortSignal.timeout(
+      route === "research-agent/chat" ? 185000 : 50000,
+    ),
   });
   const data = await res.json();
   if (!res.ok)
@@ -729,7 +731,9 @@ function App() {
         <Sidebar page={module} onLogout={() => signOut()} />
         <div className="workspace-content">
           <header className="workspace-topbar">
-            <span className="workspace-location">{module === "resumen" ? "YakuToring" : sectionName(module)}</span>
+            <span className="workspace-location">
+              {module === "resumen" ? "YakuToring" : sectionName(module)}
+            </span>
             <Status tone={deviceTone}>{deviceLabel}</Status>
             {connectionButton}
             <a
@@ -892,12 +896,19 @@ function App() {
                 api={api}
                 stream={state.sessionId}
                 online={online}
-                receiving={online && state.status.connected && hasPacket && !noData}
+                receiving={
+                  online && state.status.connected && hasPacket && !noData
+                }
                 last={last}
                 live={run}
                 adaptive={
-                  online && state.status.connected && hasPacket && !noData &&
-                  state.ml?.adaptiveOD?.at === last?.at ? state.ml.adaptiveOD : null
+                  online &&
+                  state.status.connected &&
+                  hasPacket &&
+                  !noData &&
+                  state.ml?.adaptiveOD?.at === last?.at
+                    ? state.ml.adaptiveOD
+                    : null
                 }
                 attention={attention}
               />
@@ -1050,8 +1061,18 @@ function App() {
               <>
                 <section className="panel workspace-section">
                   <h2>Oxígeno disuelto · estimación adaptativa</h2>
-                  <AdaptiveReading result={noData || !state.status.connected ? null : state.ml?.adaptiveOD} />
-                  <p><a href="#modelos">Gestionar selección y consultar perfiles</a></p>
+                  <AdaptiveReading
+                    result={
+                      noData || !state.status.connected
+                        ? null
+                        : state.ml?.adaptiveOD
+                    }
+                  />
+                  <p>
+                    <a href="#modelos">
+                      Gestionar selección y consultar perfiles
+                    </a>
+                  </p>
                 </section>
                 {noData && (
                   <div role="status" className="notice">
@@ -1267,9 +1288,32 @@ function App() {
               </>
             )}
             {module === "modelos" && (
-              <ModelPanel api={api} result={noData ? null : state.ml?.adaptiveOD} canManage={isAdmin} />
+              <>
+                <section className="panel workspace-section">
+                  <h2>Modelos de laboratorio con referencia Hach</h2>
+                  <p>
+                    v3 calibrado seleccionado para laboratorio; v3 como
+                    alternativa. Ambos reciben cuatro sensores y conservan sus
+                    exportaciones reales y métricas de desarrollo. No pertenecen
+                    al ranking de similitud NOAA ni a la demostración UPCH V1.
+                  </p>
+                  <p>
+                    <a href="#oxigeno">
+                      Estimar OD y consultar evidencia de laboratorio
+                    </a>{" "}
+                    · <a href="#agente">Consultar con el agente local</a>
+                  </p>
+                </section>
+                <ModelPanel
+                  api={api}
+                  result={noData ? null : state.ml?.adaptiveOD}
+                  canManage={isAdmin}
+                />
+              </>
             )}
-            {module === "entrenamiento" && canSend && <TrainingPanel api={api} collection={state.collection} />}
+            {module === "entrenamiento" && canSend && (
+              <TrainingPanel api={api} collection={state.collection} />
+            )}
             {module === "datasets" && (
               <section className="panel workspace-section">
                 <h2>Fuentes disponibles</h2>
@@ -1451,6 +1495,7 @@ function App() {
             )}
             {["validacion", "campanas"].includes(module) && (
               <>
+                <ProjectEvidence />
                 <Guidance
                   title="Validación con una sonda de referencia"
                   action="Registra el código de la muestra, su procedencia y la lectura de la sonda junto al paquete correspondiente."
@@ -1478,11 +1523,16 @@ function App() {
             )}
             {module === "oxigeno" && (
               <>
+                <LaboratoryPanel api={api} last={hasPacket ? last : null} />
                 <OxygenGuide live={liveOD} last={hasPacket ? last : null} />
                 <section className="panel workspace-section">
                   <h2>Estimación adaptativa</h2>
-                  <AdaptiveReading result={noData ? null : state.ml?.adaptiveOD} />
-                  <p><a href="#modelos">Recomendación ambiental y modelos</a></p>
+                  <AdaptiveReading
+                    result={noData ? null : state.ml?.adaptiveOD}
+                  />
+                  <p>
+                    <a href="#modelos">Recomendación ambiental y modelos</a>
+                  </p>
                 </section>
                 <section className="panel overview-chart">
                   <h2>Tendencia del OD estimado</h2>
@@ -1500,21 +1550,25 @@ function App() {
                     }}
                   />
                 </section>
-                <Predictions
-                  key={analysisEnvironment}
-                  environment={analysisEnvironment}
-                  available={Boolean(analysis.artifacts?.catboost)}
-                  api={api}
-                  canSend={canSend}
-                  technical={technical}
-                  activeModels={state.ml?.activeModels}
-                />
+                {!analysis.laboratoryArtifacts && (
+                  <Predictions
+                    key={analysisEnvironment}
+                    environment={analysisEnvironment}
+                    available={Boolean(analysis.artifacts?.catboost)}
+                    api={api}
+                    canSend={canSend}
+                    technical={technical}
+                    activeModels={state.ml?.activeModels}
+                  />
+                )}
                 <details open={technical}>
                   <summary>Información técnica del modelo</summary>
                   <p>
-                    {analysis.dataset
-                      ? `${analysis.dataset.name} · ${analysis.artifacts.version} · ${analysis.validation}`
-                      : "Dataset especializado pendiente de incorporación."}
+                    {analysis.laboratoryArtifacts
+                      ? "CatBoost v3 calibrado · laboratorio. Usa el panel de laboratorio para seleccionar v3 como alternativa."
+                      : analysis.dataset
+                        ? `${analysis.dataset.name} · ${analysis.artifacts.version} · ${analysis.validation}`
+                        : "Dataset especializado pendiente de incorporación."}
                   </p>
                   <Evaluation api={api} environment={analysisEnvironment} />
                   <ExperimentalODPanel
@@ -1526,6 +1580,7 @@ function App() {
                 </details>
               </>
             )}
+            {module === "agente" && <AgentPanel api={api} />}
             {module === "dispositivo" && (
               <Guidance title="Sensores y comunicación">
                 <p>

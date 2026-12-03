@@ -300,7 +300,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
     return () => { active = false; };
   }, [api, previewReady, at, temperature, ph, conductivity, pressure]);
   const legacy = receiving && live?.at === last?.at && finite(live?.models?.catboost?.value) ? {
-    key: "apalachicola_bay@catboost-07", name: modelName, status: "experimental",
+    key: live.environment === 'laboratorio' ? 'laboratorio_hach@v3_calibrado' : "apalachicola_bay@catboost-07", name: live.models.catboost.name || modelName, status: "experimental",
     predictionMgL: live.models.catboost.value, ood: /fuera de distribución|limitada/i.test(live.status || ""),
   } : null;
   const automatic = selection === "auto";

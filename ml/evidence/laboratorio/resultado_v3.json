@@ -1,0 +1,40 @@
+{
+  "fecha": "2026-11-23",
+  "n_lab": 18,
+  "n_fotos": 3,
+  "evaluacion_primaria": {
+    "n": 18.0,
+    "MAE_mg_l": 0.33998275165333436,
+    "RMSE_mg_l": 0.5543086187667144,
+    "error_maximo_mg_l": 1.7099993702281875,
+    "R2": 0.03938963360512715,
+    "sesgo_mg_l": 0.10689224831673262,
+    "porcentaje_error_hasta_0_5": 77.77777777777779
+  },
+  "referencia_rf": {
+    "n": 18.0,
+    "MAE_mg_l": 0.35081343309468443,
+    "RMSE_mg_l": 0.54299400563241,
+    "error_maximo_mg_l": 1.673620560134312,
+    "R2": 0.07820557589389965,
+    "sesgo_mg_l": -0.00043046078921172974,
+    "porcentaje_error_hasta_0_5": 72.22222222222221
+  },
+  "referencia_catboost": {
+    "n": 18.0,
+    "MAE_mg_l": 0.37039671284026554,
+    "RMSE_mg_l": 0.5667359111480463,
+    "error_maximo_mg_l": 1.762857042402782,
+    "R2": -0.004165904788473673,
+    "sesgo_mg_l": 0.11431268839362572,
+    "porcentaje_error_hasta_0_5": 77.77777777777779
+  },
+  "activar_recomendado": true,
+  "hiperparametros_no_seleccionados": true,
+  "datos_previamente_explorados": true,
+  "validacion_externa": false,
+  "grupos_reales_no_identificados": true,
+  "dataset_sha256": "35870c57b434b7dd1cca468d089213ab0dab2a10767cf48818cad4d892d94a08",
+  "base_bundle_sha256": "cc2046a01351dd6a4ca80806be295c33bb590edd00fea44fa627db8394279068",
+  "duracion_s": 2.0790000000015425
+}

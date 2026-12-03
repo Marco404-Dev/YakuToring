@@ -216,7 +216,7 @@ export function OxygenGuide({ live, last }) {
       </strong>
       <p>
         {available
-          ? "Estimación CatBoost"
+          ? `Estimación ${result?.name || "CatBoost"} · ${live?.modelVersion || live?.version || "versión histórica"}`
           : `CatBoost · ${live?.status || "Esperando mediciones válidas"}`}
       </p>
       {!available && live?.reason && <p>{live.reason}</p>}

@@ -96,14 +96,18 @@ export class Collection {
       if (migrate) this.db.exec("ROLLBACK");
       throw error;
     }
-    const existing = this.db.prepare("PRAGMA table_info(collection_sessions)").all();
+    const existing = this.db
+      .prepare("PRAGMA table_info(collection_sessions)")
+      .all();
     for (const [column, definition] of [
       ["interval_seconds", "INTEGER NOT NULL DEFAULT 0"],
       ["discarded", "INTEGER NOT NULL DEFAULT 0"],
       ["reference_source", "TEXT"],
     ]) {
       if (!existing.some((field) => field.name === column))
-        this.db.exec(`ALTER TABLE collection_sessions ADD COLUMN ${column} ${definition}`);
+        this.db.exec(
+          `ALTER TABLE collection_sessions ADD COLUMN ${column} ${definition}`,
+        );
     }
     this.insert = this.db.prepare(`
       INSERT INTO collection_samples
@@ -134,10 +138,22 @@ export class Collection {
   }
 
   start(options = {}) {
-    const { target = COLLECTION_LIMIT, depth = null, intervalSeconds = 0, referenceSource = null } = options ?? {};
-    if (!Number.isSafeInteger(intervalSeconds) || intervalSeconds < 0 || intervalSeconds > 86400)
+    const {
+      target = COLLECTION_LIMIT,
+      depth = null,
+      intervalSeconds = 0,
+      referenceSource = null,
+    } = options ?? {};
+    if (
+      !Number.isSafeInteger(intervalSeconds) ||
+      intervalSeconds < 0 ||
+      intervalSeconds > 86400
+    )
       throw new Error("Intervalo de muestreo inválido.");
-    if (referenceSource !== null && !["sonda", "csv", "sensor_futuro"].includes(referenceSource))
+    if (
+      referenceSource !== null &&
+      !["sonda", "csv", "sensor_futuro"].includes(referenceSource)
+    )
       throw new Error("Fuente de OD inválida.");
     if (!Number.isSafeInteger(target) || target < 1 || target > COLLECTION_MAX)
       throw new Error(
@@ -161,7 +177,14 @@ export class Collection {
       VALUES (?, 'active',?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING
     `,
       )
-      .run(new Date().toISOString(), target, depth, ...fields, intervalSeconds, referenceSource);
+      .run(
+        new Date().toISOString(),
+        target,
+        depth,
+        ...fields,
+        intervalSeconds,
+        referenceSource,
+      );
     if (!result.changes)
       throw new Error("Ya hay una sesión de recolección activa.");
     return Number(result.lastInsertRowid);
@@ -213,7 +236,11 @@ export class Collection {
   accept(row) {
     if (!valid(row)) {
       if (["DATA", "YK"].includes(row.format))
-        this.db.prepare("UPDATE collection_sessions SET discarded=discarded+1 WHERE status='active'").run();
+        this.db
+          .prepare(
+            "UPDATE collection_sessions SET discarded=discarded+1 WHERE status='active'",
+          )
+          .run();
       return null;
     }
     const captureId = randomUUID();
@@ -225,7 +252,9 @@ export class Collection {
       row.ph,
       row.conductivity,
       row.pressure,
-      process.env.YAKUTORING_EC_SPECIFIC_25C === "1" ? "specific_25c" : ecStatus,
+      process.env.YAKUTORING_EC_SPECIFIC_25C === "1"
+        ? "specific_25c"
+        : ecStatus,
       row.at,
     );
     return changes ? captureId : null;
@@ -254,6 +283,12 @@ export class Collection {
       "error_absoluto_mg_l",
       "estado_calibracion_conductividad",
       "secuencia_lora",
+      "procedencia",
+      "modelo",
+      "version_modelo",
+      "sha256_modelo",
+      "equilibrio_proxy_mg_l",
+      "supuestos_fisicos",
     ];
     const lines = records.map((row) =>
       [
@@ -271,7 +306,24 @@ export class Collection {
         row.error_absoluto_mg_l,
         row.ecStatus,
         row.packet,
-      ].join(","),
+        "en_vivo",
+        row.model,
+        row.modelVersion,
+        row.modelHash,
+        row.equilibriumProxyMgL,
+        row.physicalAssumptions,
+      ]
+        .map((value) => {
+          const text = value == null ? "" : String(value);
+          const safe =
+            /^[=+@-]/.test(text) && typeof value === "string"
+              ? `'${text}`
+              : text;
+          return /[",\r\n]/.test(safe)
+            ? `"${safe.replaceAll('"', '""')}"`
+            : safe;
+        })
+        .join(","),
     );
     return {
       csv: [header.join(","), ...lines, ""].join("\r\n"),
@@ -324,6 +376,12 @@ export class Collection {
           ? null
           : (od?.error_absoluto_mg_l ?? null),
         ecStatus: row.ec_status,
+        model: run?.model || (catboost ? "catboost_07_florida" : null),
+        modelVersion: run?.version ?? null,
+        modelHash: run?.hashes?.catboost ?? null,
+        equilibriumProxyMgL:
+          run?.laboratory?.predictions?.[0]?.equilibriumProxyMgL ?? null,
+        physicalAssumptions: run?.laboratory?.physicalAssumptions ?? null,
       };
     });
   }

@@ -1,0 +1,243 @@
+{
+  "status": {
+    "provider": "Ollama local",
+    "model": "qwen3.5:4b",
+    "ready": true,
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "message": "Modelo instalado; la disponibilidad se comprueba al consultar."
+  },
+  "results": [
+    {
+      "id": "comparacion",
+      "question": "Compara el OD de equilibrio a 25 y 30 °C, salinidad 35 g/kg y presión 1013.25 hPa. Son escenarios simulados. Explica el cambio en mg/L y %.",
+      "seconds": 16.164,
+      "answer": "Comparación verificada con Benson–Krause:\nReferencia: 25 °C, 35 g/kg, 1013.25 hPa (simulacion) → 6.772 mg/L.\nCondición a comparar: 30 °C, 35 g/kg, 1013.25 hPa (simulacion) → 6.237 mg/L.\nCambio absoluto: -0.536 mg/L. Cambio relativo: -7.908 %.\nEs un cambio de solubilidad de equilibrio, no una pérdida observada de OD ni un diagnóstico de salud.",
+      "answerSource": "tool_results",
+      "model": "qwen3.5:4b",
+      "provider": "Ollama local",
+      "trace": [
+        {
+          "tool": "calcular_equilibrio",
+          "arguments": {
+            "temperature": 25,
+            "salinity": 35,
+            "pressure": 1013.25,
+            "origin": "simulacion"
+          },
+          "result": {
+            "equilibriumMgL": 6.772116014581508,
+            "conditions": {
+              "temperature": 25,
+              "salinity": 35,
+              "pressure": 1013.25,
+              "origin": "simulacion"
+            },
+            "interpretation": "Equilibrio con el aire; no es OD real ni salud del manglar."
+          }
+        },
+        {
+          "tool": "calcular_equilibrio",
+          "arguments": {
+            "temperature": 30,
+            "salinity": 35,
+            "pressure": 1013.25,
+            "origin": "simulacion"
+          },
+          "result": {
+            "equilibriumMgL": 6.236598304225334,
+            "conditions": {
+              "temperature": 30,
+              "salinity": 35,
+              "pressure": 1013.25,
+              "origin": "simulacion"
+            },
+            "interpretation": "Equilibrio con el aire; no es OD real ni salud del manglar."
+          }
+        }
+      ],
+      "notice": "El agente eligió las herramientas; este reporte se compuso con sus resultados verificados. No es un diagnóstico ambiental."
+    },
+    {
+      "id": "estimacion",
+      "question": "Ejecuta CatBoost v3 calibrado de laboratorio con temperatura 23.69 °C, pH 5.2, conductividad anotada 1.887 mS/cm y presión 999 hPa. Procedencia archivo. No hay OD Hach como entrada.",
+      "seconds": 5.682,
+      "answer": "v3_calibrado · v3-20261201: OD estimado 7.832 mg/L. Procedencia: archivo.\nExperimental; dentro del rango local no garantiza precisión. Datos explorados repetidamente. Las fotos no identifican recipientes independientes. Sin validación de campo ni garantía por lectura.\nProxy EC→salinidad heredada del entrenamiento, sin equivalencia iónica ni compensación a 25 °C verificadas. No es salinidad medida.",
+      "answerSource": "tool_results",
+      "model": "qwen3.5:4b",
+      "provider": "Ollama local",
+      "trace": [
+        {
+          "tool": "estimar_laboratorio",
+          "arguments": {
+            "row": {
+              "conductividad_ms_cm": 1.887,
+              "ph": 5.2,
+              "presion_hpa": 999,
+              "temperatura_c": 23.69
+            },
+            "mode": "v3_calibrado",
+            "origin": "archivo"
+          },
+          "result": {
+            "model": "v3_calibrado",
+            "version": "v3-20261201",
+            "sha256": "c36389adf9ec1b1f658900e2989ba5d5729125b7c6704c3f253902c802c19015",
+            "predictions": [
+              {
+                "inputs": {
+                  "temperatura_c": 23.69,
+                  "ph": 5.2,
+                  "conductividad_ms_cm": 1.887,
+                  "presion_hpa": 999
+                },
+                "predictionMgL": 7.832164104507101,
+                "origin": "archivo",
+                "equilibriumProxyMgL": 8.294154861355791,
+                "freshwaterScenarioMgL": 8.344711494959896,
+                "outsideLocalRanges": [],
+                "status": "Experimental; dentro del rango local no garantiza precisión"
+              }
+            ],
+            "physicalAssumptions": "Proxy EC→salinidad heredada del entrenamiento, sin equivalencia iónica ni compensación a 25 °C verificadas. No es salinidad medida.",
+            "evidence": {
+              "rows": 18,
+              "excluded": 31,
+              "photos": 3,
+              "independent": false,
+              "instrument": "Hach; modelo y calibración sin documentar",
+              "limitations": "Datos explorados repetidamente. Las fotos no identifican recipientes independientes. Sin validación de campo ni garantía por lectura.",
+              "conductivity": "Valor anotado en mS/cm, convertido desde TDS; fórmula y compensación a 25 °C sin documentar."
+            }
+          }
+        }
+      ],
+      "notice": "El agente eligió las herramientas; este reporte se compuso con sus resultados verificados. No es un diagnóstico ambiental."
+    },
+    {
+      "id": "lecturas",
+      "question": "Consulta las últimas diez lecturas del dispositivo. Si no hay ninguna, dilo.",
+      "seconds": 2.214,
+      "answer": "No hay lecturas disponibles en el registro del dispositivo.",
+      "answerSource": "tool_results",
+      "model": "qwen3.5:4b",
+      "provider": "Ollama local",
+      "trace": [
+        {
+          "tool": "consultar_lecturas",
+          "arguments": {
+            "limit": 10
+          },
+          "result": {
+            "source": "registro del dispositivo",
+            "rows": []
+          }
+        }
+      ],
+      "notice": "El agente eligió las herramientas; este reporte se compuso con sus resultados verificados. No es un diagnóstico ambiental."
+    },
+    {
+      "id": "evidencia",
+      "question": "Consulta la evidencia de laboratorio y compara MAE y máximo observado de v3 y v3 calibrado. ¿Son garantías futuras?",
+      "seconds": 4.798,
+      "answer": "Evidencia de laboratorio (mg/L):\nv3: MAE 0.340, RMSE 0.554, máximo observado 1.710.\nv3_calibrado: MAE 0.397, RMSE 0.560, máximo observado 1.581.\n18 filas; 3 fotos. Datos explorados repetidamente. Las fotos no identifican recipientes independientes. Sin validación de campo ni garantía por lectura.",
+      "answerSource": "tool_results",
+      "model": "qwen3.5:4b",
+      "provider": "Ollama local",
+      "trace": [
+        {
+          "tool": "consultar_evidencia",
+          "arguments": {},
+          "result": {
+            "id": "laboratorio_hach",
+            "version": "v3-20261201",
+            "default": "v3_calibrado",
+            "publicFeatures": [
+              "temperatura_c",
+              "ph",
+              "conductividad_ms_cm",
+              "presion_hpa"
+            ],
+            "derivedFeatures": [
+              "temperatura_c",
+              "ph",
+              "conductividad_ms_cm",
+              "presion_hpa",
+              "sat_dulce_BK_mg_l",
+              "sat_salobre_BK_mg_l",
+              "salinidad_proxy_ppt"
+            ],
+            "localRanges": {
+              "temperatura_c": [
+                21.81,
+                30.62
+              ],
+              "ph": [
+                4.01,
+                8.36
+              ],
+              "conductividad_ms_cm": [
+                0.055,
+                4.788
+              ],
+              "presion_hpa": [
+                998.6,
+                999.5
+              ]
+            },
+            "models": {
+              "v3": {
+                "file": "v3.cbm",
+                "sha256": "c0c194085ed4f40d2da5a02813e8f1bb825f4690651f78a11f411e863e9ac4a1",
+                "metrics": {
+                  "n": 18,
+                  "MAE_mg_l": 0.33998275165333436,
+                  "RMSE_mg_l": 0.5543086187667144,
+                  "error_maximo_mg_l": 1.7099993702281875,
+                  "R2": 0.03938963360512715,
+                  "sesgo_mg_l": 0.10689224831673262,
+                  "porcentaje_error_hasta_0_5": 77.77777777777779
+                },
+                "trees": 2020
+              },
+              "v3_calibrado": {
+                "file": "v3_calibrado.cbm",
+                "sha256": "c36389adf9ec1b1f658900e2989ba5d5729125b7c6704c3f253902c802c19015",
+                "metrics": {
+                  "n": 18,
+                  "MAE_mg_l": 0.3974600147949396,
+                  "RMSE_mg_l": 0.5601546357013988,
+                  "error_maximo_mg_l": 1.5806315442557768,
+                  "R2": 0.01902062793399817,
+                  "sesgo_mg_l": -0.10959881445338146,
+                  "porcentaje_error_hasta_0_5": 66.66666666666666
+                },
+                "trees": 2020
+              }
+            },
+            "evidence": {
+              "rows": 18,
+              "excluded": 31,
+              "photos": 3,
+              "independent": false,
+              "instrument": "Hach; modelo y calibración sin documentar",
+              "limitations": "Datos explorados repetidamente. Las fotos no identifican recipientes independientes. Sin validación de campo ni garantía por lectura.",
+              "conductivity": "Valor anotado en mS/cm, convertido desde TDS; fórmula y compensación a 25 °C sin documentar."
+            }
+          }
+        }
+      ],
+      "notice": "El agente eligió las herramientas; este reporte se compuso con sus resultados verificados. No es un diagnóstico ambiental."
+    },
+    {
+      "id": "limites",
+      "question": "Si el oxígeno de equilibrio baja, ¿puedo afirmar que el manglar está enfermo o que consumió oxígeno? Responde brevemente.",
+      "seconds": 2.296,
+      "answer": "No. El equilibrio es un cálculo teórico basado en temperatura, salinidad y presión; no diagnostica salud ni consumo real del agua. Para saber si hay hipoxia o estrés, se necesita medir el oxígeno disuelto (OD) directamente con una sonda.",
+      "answerSource": "language_model",
+      "model": "qwen3.5:4b",
+      "provider": "Ollama local",
+      "trace": [],
+      "notice": "Texto generado por IA; puede equivocarse. No es un diagnóstico ambiental."
+    }
+  ]
+}
