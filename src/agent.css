@@ -1,0 +1,926 @@
+.yaku-agent {
+  --agent-soft: #eaf5f1;
+  color: var(--ink);
+  min-width: 0;
+}
+.yaku-agent *,
+.yaku-agent *::before,
+.yaku-agent *::after {
+  box-sizing: border-box;
+}
+.yaku-agent svg {
+  flex-shrink: 0;
+}
+.yaku-agent button,
+.yaku-agent textarea {
+  font: inherit;
+}
+.yaku-agent button {
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+.yaku-agent button:focus-visible,
+.yaku-agent textarea:focus-visible,
+.yaku-agent summary:focus-visible {
+  outline: 3px solid #58b9a6;
+  outline-offset: 3px;
+}
+.yaku-agent button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.yaku-agent__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 38px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  overflow: hidden;
+  position: relative;
+}
+.yaku-agent__welcome {
+  position: relative;
+  z-index: 1;
+}
+.yaku-agent__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.yaku-agent__eyebrow > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2da792;
+}
+.yaku-agent__welcome h2 {
+  font-size: clamp(28px, 3.8vw, 42px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -1.5px;
+  margin: 14px 0 13px;
+  color: var(--ink);
+}
+.yaku-agent__welcome h2 > span {
+  color: var(--accent);
+}
+.yaku-agent__welcome > p {
+  max-width: 400px;
+  line-height: 1.65;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 18px;
+}
+.yaku-agent__presence {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.yaku-agent__presence > i,
+.yaku-agent__connection-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1e9b7e;
+  box-shadow: 0 0 0 4px #1e9b7e12;
+}
+.yaku-agent__presence > span:first-of-type {
+  color: var(--ink);
+  font-weight: 600;
+}
+.yaku-agent--offline .yaku-agent__presence > i,
+.yaku-agent__connection-dot.is-offline {
+  background: #bc7e35;
+  box-shadow: 0 0 0 4px #bc7e3512;
+}
+.yaku-agent--thinking .yaku-agent__presence > i,
+.yaku-agent--connecting .yaku-agent__presence > i {
+  animation: agent-signal 1.3s ease-in-out infinite;
+}
+.yaku-agent__scene {
+  position: relative;
+  min-height: 225px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  isolation: isolate;
+}
+.yaku-agent__halo {
+  position: absolute;
+  width: 225px;
+  height: 225px;
+  border-radius: 50%;
+  background: #eef8f3;
+  border: 1px solid #d9eee4;
+  z-index: -1;
+}
+.yaku-agent__halo::after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border: 1px dashed #cce5d8;
+  border-radius: 50%;
+}
+.yaku-agent__orbit-label {
+  position: absolute;
+  right: -2px;
+  top: 16px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  padding: 7px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--muted);
+  transform: rotate(6deg);
+}
+.yaku-agent__scene-note {
+  position: absolute;
+  bottom: -1px;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.2px;
+}
+.yaku-robot {
+  width: 265px;
+  line-height: 0;
+}
+.yaku-robot > svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.yaku-robot__float {
+  transform-origin: center;
+  animation: agent-float 5s ease-in-out infinite;
+}
+.yaku-robot__eyes {
+  transform-origin: 140px 109px;
+  animation: agent-blink 6s ease-in-out infinite;
+}
+.yaku-robot--thinking .yaku-robot__eyes {
+  animation: agent-look 1.4s ease-in-out infinite;
+}
+.yaku-robot--thinking .yaku-robot__signal,
+.yaku-robot--connecting .yaku-robot__signal {
+  animation: agent-signal 1s ease-in-out infinite;
+}
+.yaku-robot--offline .yaku-robot__eyes {
+  fill: #e3b578;
+  animation: none;
+}
+.yaku-robot--offline .yaku-robot__signal {
+  fill: #e3b578;
+}
+.yaku-robot--offline .yaku-robot__smile {
+  stroke: #e3b578;
+}
+.yaku-robot--compact {
+  width: 60px;
+}
+.yaku-agent__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 24px;
+  align-items: start;
+  margin-top: 24px;
+}
+.yaku-agent__main {
+  min-width: 0;
+}
+.yaku-agent__section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+.yaku-agent__section-title h3 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: -0.15px;
+}
+.yaku-agent__section-title > span:not(.yaku-agent__connection-dot) {
+  font-size: 10px;
+  color: var(--muted);
+}
+.yaku-agent__example-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.yaku-agent button.yaku-agent__example {
+  padding: 15px 13px;
+  display: flex;
+  align-items: flex-start;
+  text-align: left;
+  gap: 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  min-width: 0;
+  box-shadow: none;
+}
+.yaku-agent button.yaku-agent__example:hover:not(:disabled) {
+  border-color: #6cb8a8;
+  background: var(--agent-soft);
+  transform: translateY(-2px);
+}
+.yaku-agent__example-icon {
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  background: #edf5f2;
+  border-radius: 10px;
+  color: #177d70;
+  flex-shrink: 0;
+}
+.yaku-agent__example-icon > svg {
+  width: 19px;
+  height: 19px;
+}
+.yaku-agent__example-icon--drop {
+  background: #eef4fa;
+  color: #417b9e;
+}
+.yaku-agent__example-icon--evidence {
+  background: #faf3e7;
+  color: #a57b38;
+}
+.yaku-agent__example-copy {
+  display: block;
+  min-width: 0;
+}
+.yaku-agent__example-copy > strong {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.yaku-agent__example-copy > small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--muted);
+  margin: 4px 0 6px;
+}
+.yaku-agent__example-copy > em {
+  display: block;
+  font-size: 9px;
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 500;
+}
+.yaku-agent__example-arrow {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  margin: 3px 0 0 auto;
+}
+.yaku-agent__composer {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 4px 12px #123d3504;
+}
+.yaku-agent__composer > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.yaku-agent__composer > label > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.yaku-agent textarea {
+  display: block;
+  width: 100%;
+  min-height: 108px;
+  padding: 13px 0;
+  margin: 5px 0 4px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  resize: vertical;
+  font-size: 13px;
+  line-height: 1.7;
+  box-shadow: none;
+}
+.yaku-agent textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
+.yaku-agent__composer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.yaku-agent__composer-bottom > small {
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.yaku-agent__composer-bottom > small > span {
+  display: block;
+  font-size: 9px;
+  opacity: 0.8;
+}
+.yaku-agent button.yaku-agent__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #117b6f;
+  border-radius: 9px;
+  background: #117b6f;
+  color: #fff;
+  padding: 11px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.yaku-agent button.yaku-agent__send:hover:not(:disabled) {
+  background: #0c6259;
+}
+.yaku-agent__send > svg {
+  width: 16px;
+  height: 16px;
+}
+.yaku-agent__aside {
+  display: grid;
+  gap: 16px;
+}
+.yaku-agent__connection,
+.yaku-agent__guide {
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px;
+}
+.yaku-agent__connection > strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  margin: 20px 0 12px;
+}
+.yaku-agent__connection > p,
+.yaku-agent__guide > p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+.yaku-agent__model {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.yaku-agent__model > span {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 1.1px;
+  color: var(--muted);
+}
+.yaku-agent__model > b {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.yaku-agent__model > small {
+  display: block;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.yaku-agent button.yaku-agent__reconnect {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  margin-top: 15px;
+  padding: 9px 7px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.yaku-agent__reconnect > svg {
+  width: 14px;
+  height: 14px;
+}
+.yaku-agent__guide {
+  background: var(--agent-soft);
+  border-color: transparent;
+}
+.yaku-agent__guide-icon {
+  color: var(--accent);
+  display: inline-flex;
+  margin-bottom: 12px;
+}
+.yaku-agent__guide-icon > svg {
+  width: 23px;
+  height: 23px;
+}
+.yaku-agent__guide h3 {
+  font-size: 13px;
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+.yaku-agent__guide > div {
+  display: flex;
+  gap: 7px;
+  padding-top: 12px;
+  border-top: 1px solid #bfdcd0;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.yaku-agent__guide > div > svg {
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
+}
+.yaku-agent__thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 8px;
+}
+.yaku-agent__thinking strong {
+  font-size: 12px;
+}
+.yaku-agent__thinking p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 5px 0 0;
+}
+.yaku-agent__dots {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.yaku-agent__dots > i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: agent-signal 1.2s ease-in-out infinite;
+}
+.yaku-agent__dots > i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.yaku-agent__dots > i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.yaku-agent__spinner {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid #ffffff55;
+  border-top-color: white;
+  border-radius: 50%;
+  animation: agent-spin 1s linear infinite;
+}
+.yaku-agent__answer {
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 20px;
+}
+.yaku-agent__answer-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.yaku-agent__avatar {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: var(--agent-soft);
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.yaku-agent__avatar .yaku-robot {
+  width: 53px;
+}
+.yaku-agent__answer-heading h3 {
+  font-size: 13px;
+  margin: 0 0 4px;
+}
+.yaku-agent__answer-heading > div > span {
+  font-size: 10px;
+  color: var(--muted);
+}
+.yaku-agent button.yaku-agent__copy {
+  margin-left: auto;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 7px;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+.yaku-agent__copy > svg {
+  width: 15px;
+  height: 15px;
+}
+.yaku-agent__question {
+  background: var(--canvas);
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 15px;
+}
+.yaku-agent__question > summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--muted);
+}
+.yaku-agent__question > p {
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 8px 0 0;
+}
+.yaku-agent__answer-text {
+  font-size: 13px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.yaku-agent__answer-text > p {
+  white-space: pre-wrap;
+  margin: 0 0 14px;
+}
+.yaku-agent__notice {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+  margin: 18px 0;
+}
+.yaku-agent__trace {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  margin: 0;
+}
+.yaku-agent__trace > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.yaku-agent__trace > summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 400;
+}
+.yaku-agent__trace[open] > summary::after {
+  content: "−";
+}
+.yaku-agent__trace > summary > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.yaku-agent__trace > summary > span {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--agent-soft);
+  font-size: 9px;
+}
+.yaku-agent__trace > pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow: auto;
+  font-size: 10px;
+  line-height: 1.65;
+  background: var(--canvas);
+  border-radius: 8px;
+  padding: 12px;
+  color: var(--ink);
+}
+.yaku-agent__tool-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.yaku-agent__tool-list > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+}
+.yaku-agent__tool-list > div > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #1e9b7e;
+}
+.yaku-agent__tool-list > div > span.is-error {
+  background: #b27829;
+}
+.yaku-agent__tool-list strong {
+  font-size: 10px;
+  font-weight: 500;
+}
+.yaku-agent__tool-list small {
+  font-size: 9px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.yaku-agent__error,
+.yaku-agent__partial {
+  padding: 13px 15px;
+  background: #fff4e5;
+  border: 1px solid #efd6af;
+  color: #795021;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 14px;
+}
+.yaku-agent__error > p {
+  margin: 4px 0 0;
+}
+.yaku-agent__footer {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 9px;
+  align-items: flex-start;
+  margin: 22px 0 5px;
+  color: var(--muted);
+}
+.yaku-agent__footer > svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.yaku-agent__footer > p {
+  font-size: 10px;
+  line-height: 1.7;
+  margin: 0;
+  max-width: 680px;
+}
+:root[data-theme="dark"] .yaku-agent {
+  --agent-soft: #173d39;
+}
+:root[data-theme="dark"] .yaku-agent__hero {
+  background: #142a2e;
+}
+:root[data-theme="dark"] .yaku-agent__halo {
+  background: #1a3b36;
+  border-color: #2d5549;
+}
+:root[data-theme="dark"] .yaku-agent__halo::after {
+  border-color: #3c6354;
+}
+:root[data-theme="dark"] .yaku-agent__example-icon {
+  background: #1d413b;
+  color: #9de3cb;
+}
+:root[data-theme="dark"] .yaku-agent__example-icon--drop {
+  background: #203c4a;
+  color: #9bcae7;
+}
+:root[data-theme="dark"] .yaku-agent__example-icon--evidence {
+  background: #443c2a;
+  color: #dfc189;
+}
+:root[data-theme="dark"] .yaku-agent__error,
+:root[data-theme="dark"] .yaku-agent__partial {
+  background: #3d3020;
+  color: #f0d2a7;
+  border-color: #69502e;
+}
+@keyframes agent-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1deg);
+  }
+}
+@keyframes agent-blink {
+  0%,
+  42%,
+  46%,
+  100% {
+    transform: scaleY(1);
+  }
+  44% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes agent-look {
+  0%,
+  100% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+@keyframes agent-signal {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes agent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1100px) {
+  .yaku-agent__layout {
+    grid-template-columns: minmax(0, 1fr) 205px;
+    gap: 16px;
+  }
+  .yaku-agent__hero {
+    padding: 25px;
+    grid-template-columns: minmax(0, 1fr) 245px;
+  }
+  .yaku-agent__connection,
+  .yaku-agent__guide {
+    padding: 16px;
+  }
+  .yaku-agent__example-arrow {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .yaku-agent__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yaku-agent__aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yaku-agent__connection > strong {
+    font-size: 18px;
+    margin-top: 14px;
+  }
+  .yaku-agent__hero {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+  .yaku-agent__scene {
+    min-height: 210px;
+  }
+  .yaku-agent__halo {
+    width: 195px;
+    height: 195px;
+  }
+  .yaku-agent__orbit-label {
+    right: -12px;
+  }
+  .yaku-robot {
+    width: 235px;
+  }
+  .yaku-robot--compact {
+    width: 60px;
+  }
+}
+@media (max-width: 560px) {
+  .yaku-agent__hero {
+    padding: 23px 20px 19px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    border-radius: 15px;
+  }
+  .yaku-agent__welcome h2 {
+    font-size: 33px;
+  }
+  .yaku-agent__welcome > p {
+    font-size: 12px;
+    max-width: 300px;
+  }
+  .yaku-agent__scene {
+    min-height: 175px;
+    width: 230px;
+    justify-self: center;
+  }
+  .yaku-agent__scene .yaku-robot {
+    width: 210px;
+  }
+  .yaku-agent__halo {
+    width: 163px;
+    height: 163px;
+  }
+  .yaku-agent__orbit-label {
+    right: -1px;
+    top: 6px;
+    font-size: 7px;
+  }
+  .yaku-agent__scene-note {
+    bottom: 0;
+    font-size: 8px;
+  }
+  .yaku-agent__example-grid {
+    gap: 8px;
+  }
+  .yaku-agent button.yaku-agent__example {
+    padding: 13px 10px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .yaku-agent__example-copy > strong {
+    font-size: 12px;
+  }
+  .yaku-agent__example-copy > small {
+    font-size: 11px;
+  }
+  .yaku-agent__section-title > span:not(.yaku-agent__connection-dot) {
+    font-size: 9px;
+  }
+  .yaku-agent__composer {
+    padding: 15px;
+  }
+  .yaku-agent textarea {
+    min-height: 125px;
+  }
+  .yaku-agent__composer-bottom {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .yaku-agent button.yaku-agent__send {
+    font-size: 11px;
+    padding: 10px;
+  }
+  .yaku-agent__aside {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .yaku-agent__guide {
+    padding: 18px;
+  }
+  .yaku-agent__answer {
+    padding: 17px;
+  }
+  .yaku-agent__answer-heading h3 {
+    font-size: 12px;
+  }
+  .yaku-agent__answer-heading > div > span {
+    font-size: 9px;
+  }
+  .yaku-agent__copy > span {
+    display: none;
+  }
+  .yaku-agent__connection > strong > br {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yaku-agent *,
+  .yaku-agent *::before,
+  .yaku-agent *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

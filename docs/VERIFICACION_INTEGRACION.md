@@ -71,3 +71,9 @@ Comprobaciones finales:
 - La instancia de uso local `127.0.0.1:3013` se dejó con la compilación y el agente actualizados. Los archivos personales de exposición permanecen fuera del repositorio.
 
 Las pruebas de fallos y selección usan respuestas controladas o fixtures simulados; las ocho consultas adicionales usan Ollama real. Ninguna de estas comprobaciones es una validación independiente de precisión ni acredita sensores, alcance LoRa o despliegue en campo. No se fusiona main ni se despliega producción en esta ronda.
+
+## Diseño del agente con robot · 03/12/2026
+
+El rediseño se limita a `src/AgentPanel.jsx`, un componente SVG `AgentRobot.jsx` y estilos propios `agent.css`. Incluye robot animado según estado real, cuatro accesos de consulta, área de escritura, respuesta con énfasis de texto sin HTML arbitrario, copia al portapapeles y trazas desplegables. No se modificaron backend, modelos, autenticación ni las pantallas anteriores.
+
+Se aprobó la compilación Vite y se repitieron las **61 pruebas Node sin omisiones**. Se revisaron 1280 px de escritorio, 390 px de móvil y el ancho habitual del panel, sin desbordamiento horizontal del documento. Se comprobó el tema oscuro y se restauró el tema original; las animaciones tienen una alternativa CSS de movimiento reducido. Una consulta real desde la interfaz reprodujo -0,536 mg/L y -7,908 %, con estado de consulta, resultado y traza visibles. La copia de respuesta se verificó contra el texto calculado. No se observaron errores en la consola del navegador. La sesión local existente se conserva y no fue necesario reiniciar el backend.

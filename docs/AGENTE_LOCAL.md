@@ -50,7 +50,9 @@ El reporte de laboratorio muestra los cuatro valores utilizados y cuáles quedan
 
 Si Ollama falla después de un cálculo válido, se conservan ese resultado y su traza con el aviso **Respuesta parcial**; una herramienta fallida se indica aunque otras funcionen. El tiempo total también limita una herramienta que no responde. El campo `complete: false` describe una consulta incompleta, no una medida de confianza del modelo. Si no se obtuvo ningún resultado verificable, no se fabrica una predicción.
 
-El panel ofrece tres ejemplos que completan la consulta sin ejecutarla automáticamente. Durante el cálculo evita editar o enviar otra pregunta. Si falla la comprobación de conexión, no conserva un estado anterior de disponibilidad. Las respuestas muestran qué pregunta se respondió; cada consulta sigue siendo independiente.
+El panel ofrece cuatro ejemplos que completan la consulta sin ejecutarla automáticamente. Durante el cálculo evita editar o enviar otra pregunta. Si falla la comprobación de conexión, no conserva un estado anterior de disponibilidad. Las respuestas muestran qué pregunta se respondió; cada consulta sigue siendo independiente.
+
+El diseño visual incluye un robot vectorial propio con estados de conexión, disponibilidad y consulta; las animaciones respetan la preferencia de movimiento reducido. Cuatro accesos preparan consultas de equilibrio, estimación, evidencia y lecturas. La respuesta permite copiar texto y desplegar herramientas con sus resultados originales. El diseño se adapta a móvil y escritorio y conserva el tema claro u oscuro de la aplicación. El robot es una representación visual del estado; no añade permisos, modelos ni decisiones automáticas.
 
 Las herramientas no aceptan comandos, SQL, archivos o URLs arbitrarios. No entrenan, modifican registros ni envían WhatsApp. El agente utiliza los permisos ya existentes de la aplicación, una consulta simultánea, un máximo de cuatro rondas y ocho llamadas, un tiempo total de espera limitado y contexto acotado. No se transmiten secretos de WhatsApp al modelo. Las preguntas no se guardan como historial de conversación; cada una es independiente.
 
