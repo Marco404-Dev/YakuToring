@@ -1,5 +1,9 @@
 # Integración de nuevos modelos de oxígeno disuelto
 
+## Laboratorio actual: exportación de siete características derivadas
+
+V3 y v3 calibrado tienen un adaptador dedicado en [ml/laboratory.py](ml/laboratory.py), contrato y hashes en `ml/models/laboratorio/manifest.json`, y [guía de uso](ml/LABORATORIO.md). Las funciones públicas reciben cuatro sensores y calculan siete características internas; estos CBM no deben importarse como un paquete adaptativo de cuatro características sin transformación. No se fabrican fechas o grupos para acomodarlos a campañas nuevas. La demo UPCH V1 y los modelos NOAA del catálogo continúan disponibles como antecedentes separados. El flujo Hach permanece sin cambios.
+
 ## Flujo de trabajo
 
 El Receiver entrega paquetes DATA o YK por USB o por el agente HTTPS. Express aplica la conversión declarada en `YAKUTORING_EC_INPUT_UNIT` y conserva las unidades y lecturas originales. Las campañas SQLite y el worker Python reciben temperatura en °C, pH, EC en mS/cm y presión en hPa. El modelo estima OD en mg/L. El tablero distingue la estimación adaptativa, la comparación histórica y el OD de referencia.

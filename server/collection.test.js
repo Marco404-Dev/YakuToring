@@ -18,11 +18,19 @@ test("la campaña conserva su fuente, intervalos y recuento de descartes", (t) =
   t.after(() => collection.db.close());
   collection.start({ target: 2, intervalSeconds: 10, referenceSource: "csv" });
   const row = {
-    format: "DATA", temperature: 24, ph: 7, conductivity: 2, pressure: 1001,
+    format: "DATA",
+    temperature: 24,
+    ph: 7,
+    conductivity: 2,
+    pressure: 1001,
   };
-  const capture = (packet, seconds, rest = {}) => collection.accept({
-    ...row, packet, at: new Date(Date.UTC(2026, 0, 1, 0, 0, seconds)).toISOString(), ...rest,
-  });
+  const capture = (packet, seconds, rest = {}) =>
+    collection.accept({
+      ...row,
+      packet,
+      at: new Date(Date.UTC(2026, 0, 1, 0, 0, seconds)).toISOString(),
+      ...rest,
+    });
   assert.ok(capture(1, 0));
   assert.equal(capture(2, 9), null);
   assert.equal(capture(3, 10, { ph: null }), null);
@@ -119,7 +127,9 @@ test("sesiones persistentes: recepción LoRa, duplicados, pausa, reconexión y l
     "provisional_calibracion_en_verificacion",
   ]);
   assert.equal(exported.at(-1)[1], "100");
-  assert.equal(new Set(exported.slice(1).map((row) => row.at(-1))).size, 100);
+  assert.equal(new Set(exported.slice(1).map((row) => row[13])).size, 100);
+  assert.equal(exported[0][14], "procedencia");
+  assert.equal(exported[1][14], "en_vivo");
 
   const second = collection.start();
   assert.notEqual(second, first);

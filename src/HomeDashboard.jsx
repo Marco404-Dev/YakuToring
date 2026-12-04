@@ -300,15 +300,16 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
     return () => { active = false; };
   }, [api, previewReady, at, temperature, ph, conductivity, pressure]);
   const legacy = receiving && live?.at === last?.at && finite(live?.models?.catboost?.value) ? {
-    key: "apalachicola_bay@catboost-07", name: modelName, status: "experimental",
-    predictionMgL: live.models.catboost.value, ood: /fuera de distribución|limitada/i.test(live.status || ""),
+    key: live.environment === 'laboratorio' ? 'laboratorio_hach@v3_calibrado' : "apalachicola_bay@catboost-07", name: live.models.catboost.name || modelName, status: "experimental",
+    predictionMgL: live.models.catboost.value, ood: /fuera de distribución|fuera del rango local|limitada/i.test(live.status || ""),
   } : null;
   const automatic = selection === "auto";
   const automaticModel = adaptive?.automaticSelected;
   const closest = [...new Map([...exploratory, ...candidates]).values()]
     .filter((model) => finite(model.compatibility))
     .reduce((best, model) => !best || model.compatibility > best.compatibility ? model : best, null);
-  const displayed = recommendation || labSuggestion || closest || legacy;
+  const displayed = legacy?.key === "laboratorio_hach@v3_calibrado" ? legacy
+    : recommendation || labSuggestion || closest || legacy;
   const selected = automatic
     ? displayed
     : (candidates.get(selection) || (legacy?.key === selection ? legacy : null)

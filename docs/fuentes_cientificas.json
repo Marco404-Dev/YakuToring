@@ -1,0 +1,56 @@
+{
+  "BK": [
+    "Benson y Krause (1984)",
+    "https://doi.org/10.4319/lo.1984.29.3.0620",
+    "The concentration and isotopic fractionation of oxygen dissolved in freshwater and seawater in equilibrium with the atmosphere. Limnology and Oceanography, 29(3), 620-632.",
+    "Resumen: solubilidad, equilibrio atmosférico, temperatura, salinidad y ajuste por presión."
+  ],
+  "BK80": [
+    "Benson y Krause (1980)",
+    "https://doi.org/10.4319/lo.1980.25.4.0662",
+    "The concentration and isotopic fractionation of gases dissolved in freshwater in equilibrium with the atmosphere. 1. Oxygen. Limnology and Oceanography, 25(4), 662-671.",
+    "Resumen: concentraciones de equilibrio para agua dulce y dominio de las ecuaciones."
+  ],
+  "USGS": [
+    "USGS, DOTABLES",
+    "https://water.usgs.gov/water-resources/software/DOTABLES/",
+    "Dissolved oxygen solubility tables. Documentación técnica de la herramienta.",
+    "Information y Single-Value Computation: solubilidad, entradas y porcentaje de saturación."
+  ],
+  "REITH": [
+    "Reithmaier y colaboradores (2026)",
+    "https://doi.org/10.1029/2025GL119355",
+    "Climate Change Will Enhance Hypercapnic Hypoxia Threatening Mangrove Habitats. Geophysical Research Letters, 53, e2025GL119355.",
+    "Secciones 2.2, 3.1 y 3.2: solubilidad, respiración y análisis de 23 sistemas de manglar."
+  ],
+  "DUBUC": [
+    "Dubuc y colaboradores (2019)",
+    "https://doi.org/10.5194/bg-16-3959-2019",
+    "Hypoxia in mangroves: occurrence and impact on valuable tropical fish habitat. Biogeosciences, 16, 3959-3976.",
+    "Resumen e introducción: hipoxia natural, mareas y respuesta de los peces."
+  ],
+  "VERBERK": [
+    "Verberk y colaboradores (2011)",
+    "https://doi.org/10.1890/10-2369.1",
+    "Oxygen supply in aquatic ectotherms: partial pressure and solubility together explain biodiversity and size patterns. Ecology, 92(8), 1565-1572.",
+    "Resumen y apéndice B: suministro, difusión, presión parcial y demanda metabólica."
+  ],
+  "PEREZ": [
+    "Pérez Segovia (2014)",
+    "https://repositorio.igp.gob.pe/items/54801faa-ac80-4220-8c8d-1a4b333fa37e",
+    "Influencia del régimen hídrico y de las condiciones geoquímicas sobre la comunidad y el flujo energético del meiobentos metazoario de los sedimentos intermareales y submareales de los Manglares de Tumbes. Tesis de maestría, UPCH. Repositorio del IGP.",
+    "Resumen: variabilidad hidrológica, geoquímica y comunidades del sedimento de Tumbes."
+  ],
+  "CAMPO": [
+    "USGS (2020), manual de OD",
+    "https://pubs.usgs.gov/tm/09/a6.2/tm9a6.2.pdf",
+    "National Field Manual, capítulo A6.2: Dissolved Oxygen.",
+    "Procedimientos de medición, calibración y reporte; OD en el lugar de muestreo."
+  ],
+  "MEMO": [
+    "USGS (2011), memorando técnico",
+    "https://water.usgs.gov/water-resources/memos/documents/WQ.2011.03.pdf",
+    "Office of Water Quality Technical Memorandum 2011.03. Change to Solubility Equations for Oxygen in Water.",
+    "Anexo: formulaciones de Benson-Krause y correcciones de salinidad y presión."
+  ]
+}

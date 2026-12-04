@@ -13,6 +13,7 @@ import { Boxplot, Histogram } from "./Distribution.jsx";
 import { Guidance, Info, Status } from "./Guidance.jsx";
 import { interpretReading } from "./interpretation.js";
 import "./workspace.css";
+import { EquilibriumComparison } from "./ResearchPanels.jsx";
 
 export const modules = [
   [
@@ -44,6 +45,7 @@ export const modules = [
   ["campanas", "Campañas experimentales"],
   ["entrenamiento", "Adaptación ambiental", "M10 2v16M3 8h14M5 15l3-3 4 3 4-4"],
   ["modelos", "Modelos predictivos", "M2 16 7 8l5 4 6-9M2 4v12h16"],
+  ["agente", "Agente IA", "M10 1v3 M3 4h14v12H3z M6 8h1 M13 8h1 M7 12h6"],
   ["transferencias", "Importación y exportación"],
   ["whatsapp", "Notificaciones WhatsApp"],
   ["dispositivo", "Dispositivo y sensores", "M3 3h14v11H3z M6 18h8 M10 14v4"],
@@ -64,15 +66,16 @@ const sections = [
   ["iot", "Monitoreo", ["iot", "dispositivo"]],
   [
     "modelos",
-    "Modelos predictivos",
+    "Modelos",
     ["modelos", "oxigeno", "clustering", "fisicoquimica", "validacion"],
   ],
-  ["entrenamiento", "Adaptación ambiental", ["entrenamiento", "sesiones", "campanas"]],
+  ["agente", "Agente IA", ["agente"]],
   [
-    "historial",
-    "Historial",
-    ["historial", "datasets", "transferencias"],
+    "entrenamiento",
+    "Adaptación ambiental",
+    ["entrenamiento", "sesiones", "campanas"],
   ],
+  ["historial", "Historial", ["historial", "datasets", "transferencias"]],
   ["anomalias", "Alertas", ["anomalias", "whatsapp"]],
   ["configuracion", "Configuración", ["configuracion"]],
 ];
@@ -81,7 +84,11 @@ export function SectionNav({ page }) {
   const section = sections.find(([, , routes]) => routes.includes(page));
   if (!section || section[2].length < 2 || section[0] === "iot") return null;
   const names = {
-    validacion: "Investigación y validación",
+    modelos: "Catálogo",
+    oxigeno: "Oxígeno",
+    clustering: "Perfiles",
+    fisicoquimica: "Física del agua",
+    validacion: "Validación",
     datasets: "Datasets",
     anomalias: "Eventos y anomalías",
     entrenamiento: "Entrenamiento personalizado",
@@ -111,7 +118,10 @@ export function Sidebar({ page, onLogout }) {
     <aside className={`workspace-sidebar ${collapsed ? "collapsed" : ""}`}>
       <div className="workspace-brand">
         <span className="brand-mark" aria-hidden="true">
-          ≈
+          <svg viewBox="0 0 40 44" fill="none">
+            <path d="M20 6v18M8 10c0 8 12 8 12 14M32 10c0 8-12 8-12 14M20 24v12M20 28l-9 10M20 28l9 10" />
+            <path d="M4 27c4-3 6-3 10 0M26 27c4-3 6-3 10 0M4 33c3-2 5-2 8 0M28 33c3-2 5-2 8 0" />
+          </svg>
         </span>
         <div>
           <strong>YakuToring</strong>
@@ -148,6 +158,12 @@ export function Sidebar({ page, onLogout }) {
           </a>
         ))}
       </nav>
+      <div className="sidebar-territory">
+        <svg viewBox="0 0 200 70" fill="none" aria-hidden="true">
+          <path d="M-12 26C31-10 48 67 99 28S163-2 214 26M-12 39C31 3 48 80 99 41S163 11 214 39M-12 52C31 16 48 93 99 54S163 24 214 52" />
+        </svg>
+        <span>Tumbes, Perú</span>
+      </div>
       <button
         className="sidebar-logout"
         onClick={onLogout}
@@ -850,6 +866,7 @@ export function Physicochemical({ rows, last, threshold, technical }) {
   const strongest = associations[0];
   return (
     <>
+      <EquilibriumComparison />
       <section className="panel workspace-section">
         <div className="section-title">
           <div>
@@ -913,12 +930,25 @@ export function Physicochemical({ rows, last, threshold, technical }) {
               %
             </strong>
           </div>
+          <div>
+            <small>Déficit frente a OD de sonda · observado</small>
+            <strong>
+              {format(
+                result !== null && numeric(oxygen) && oxygen >= 0
+                  ? result - oxygen
+                  : null,
+              )}{" "}
+              mg/L
+            </strong>
+          </div>
         </div>
         <p>
           {inputs.salinity === ""
             ? "Referencia de agua dulce. Introduce salinidad validada para aplicar su corrección."
             : "La curva utiliza la salinidad ingresada."}{" "}
-          Puede existir sobresaturación.
+          Puede existir sobresaturación. El déficit no es DBO ni identifica una
+          causa concreta; el porcentaje de saturación no es confianza del
+          modelo.
         </p>
         {result !== null && (
           <p>

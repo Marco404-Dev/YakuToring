@@ -1,5 +1,9 @@
 # Observatorio acuático YakuToring
 
+## Integración de laboratorio y agente local
+
+El objetivo y sustento científico vigente se describen en [Alcance y sustento](docs/ALCANCE_Y_SUSTENTO.md). La aplicación incorpora v3 calibrado como selección de laboratorio y v3 como alternativa, con cuatro entradas y sin hora predictora. La rama manglar conserva Florida; el registro adaptativo de similitud y la demo UPCH V1 permanecen separados de esta evidencia real. El [agente local](docs/AGENTE_LOCAL.md) utiliza herramientas de consulta y cálculo sobre esos componentes y no modifica el flujo Hach. El [estado de los acuerdos](docs/ESTADO_ACUERDOS.md) distingue implementación, demostración física y trabajo futuro.
+
 ## Recolección y referencias ambientales
 
 Las sesiones admiten objetivos enteros de 1 a 10.000 paquetes válidos. Los accesos rápidos son 25, 50, 100, 200, 500 y 1.000. La primera apertura con el nuevo esquema adapta las sesiones antiguas a un objetivo de 100 dentro de una transacción SQLite. La deduplicación conserva la secuencia LoRa única por sesión. El CSV parcial está disponible mientras llegan mediciones. El informe se imprime como PDF desde el navegador. La demostración reproduce una sesión guardada en un panel separado cuando el Receiver está desconectado.

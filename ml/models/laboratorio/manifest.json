@@ -1,0 +1,77 @@
+{
+  "id": "laboratorio_hach",
+  "version": "v3-20261201",
+  "default": "v3_calibrado",
+  "publicFeatures": [
+    "temperatura_c",
+    "ph",
+    "conductividad_ms_cm",
+    "presion_hpa"
+  ],
+  "derivedFeatures": [
+    "temperatura_c",
+    "ph",
+    "conductividad_ms_cm",
+    "presion_hpa",
+    "sat_dulce_BK_mg_l",
+    "sat_salobre_BK_mg_l",
+    "salinidad_proxy_ppt"
+  ],
+  "localRanges": {
+    "temperatura_c": [
+      21.81,
+      30.62
+    ],
+    "ph": [
+      4.01,
+      8.36
+    ],
+    "conductividad_ms_cm": [
+      0.055,
+      4.788
+    ],
+    "presion_hpa": [
+      998.6,
+      999.5
+    ]
+  },
+  "models": {
+    "v3": {
+      "file": "v3.cbm",
+      "sha256": "c0c194085ed4f40d2da5a02813e8f1bb825f4690651f78a11f411e863e9ac4a1",
+      "metrics": {
+        "n": 18.0,
+        "MAE_mg_l": 0.33998275165333436,
+        "RMSE_mg_l": 0.5543086187667144,
+        "error_maximo_mg_l": 1.7099993702281875,
+        "R2": 0.03938963360512715,
+        "sesgo_mg_l": 0.10689224831673262,
+        "porcentaje_error_hasta_0_5": 77.77777777777779
+      },
+      "trees": 2020
+    },
+    "v3_calibrado": {
+      "file": "v3_calibrado.cbm",
+      "sha256": "c36389adf9ec1b1f658900e2989ba5d5729125b7c6704c3f253902c802c19015",
+      "metrics": {
+        "n": 18.0,
+        "MAE_mg_l": 0.3974600147949396,
+        "RMSE_mg_l": 0.5601546357013988,
+        "error_maximo_mg_l": 1.5806315442557768,
+        "R2": 0.01902062793399817,
+        "sesgo_mg_l": -0.10959881445338146,
+        "porcentaje_error_hasta_0_5": 66.66666666666666
+      },
+      "trees": 2020
+    }
+  },
+  "evidence": {
+    "rows": 18,
+    "excluded": 31,
+    "photos": 3,
+    "independent": false,
+    "instrument": "Hach; modelo y calibración sin documentar",
+    "limitations": "Datos explorados repetidamente. Las fotos no identifican recipientes independientes. Sin validación de campo ni garantía por lectura.",
+    "conductivity": "Valor anotado en mS/cm, convertido desde TDS; fórmula y compensación a 25 °C sin documentar."
+  }
+}

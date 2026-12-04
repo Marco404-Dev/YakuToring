@@ -4,7 +4,28 @@
 
 El observatorio público requiere una cuenta autorizada. La demostración usa almacenamiento temporal en Render.
 
-Para publicar o configurar los entornos consulta [Despliegue en Render y Vercel](DESPLIEGUE.md) y la [hoja de ruta](ROADMAP.md). La referencia provisional de manglar usa NOAA Florida. Humedal y laboratorio están disponibles para monitorear y tienen datasets especializados pendientes.
+Para publicar o configurar los entornos consulta [Despliegue en Render y Vercel](DESPLIEGUE.md) y la [hoja de ruta](ROADMAP.md). La referencia provisional de manglar usa NOAA Florida. Laboratorio incorpora los modelos reales v3 y v3 calibrado; humedal mantiene su dataset especializado pendiente. Los enlaces públicos reflejan lo que esté desplegado, no los cambios aún pendientes de revisión en esta rama.
+
+## Objetivo y alcance actual
+
+Desarrollar un prototipo de monitoreo multiparamétrico que estime oxígeno disuelto mediante aprendizaje automático con información física y analice cómo las condiciones medidas modifican el oxígeno de equilibrio, para apoyar el estudio de la oxigenación en manglares, con evaluación experimental en laboratorio.
+
+El proyecto reúne tres aportes: registrar temperatura, pH, conductividad y presión; comparar la solubilidad de equilibrio entre condiciones declaradas; y estimar OD real en mg/L mediante ML. El agente local consulta registros y utiliza esas funciones. El fundamento, objetivos específicos, laboratorio Hach, aplicación futura en manglar, arquitectura y defensa están integrados en [Alcance y sustento](docs/ALCANCE_Y_SUSTENTO.md).
+
+### Laboratorio real, física y agente local
+
+- **Oxígeno disuelto → Laboratorio Hach:** v3 calibrado seleccionado, v3 alternativo. Cuatro entradas, sin OD Hach, hora ni códigos de mezcla. Exporta resultados, entradas, procedencia, versión y hash.
+- **Análisis fisicoquímico:** comparación de dos equilibrios con salinidad explícita, diferencia en mg/L y porcentaje, procedencia medida o escenario simulado. El equilibrio por sí solo permite comparar solubilidad; no diagnostica salud, consumo ni OD real.
+- **Validación experimental:** sustento local y límites de las referencias documentados. Se conserva el flujo de Hach existente, sin añadir formularios ni modificar su procedimiento.
+- **Agente local:** [preparar Ollama y Qwen3.5 4B](docs/AGENTE_LOCAL.md). Sin API de pago, con herramientas verificables y sin entrenamiento o envíos autónomos.
+
+Para usar el modelo local en las lecturas recibidas configura `YAKUTORING_MONITOR_ENVIRONMENT=laboratorio` en `.env` y reinicia el backend. El formulario de laboratorio permite inferencia manual en cualquier entorno. El selector visual del entorno de análisis no cambia por sí solo el proceso de monitoreo. La unidad serial sigue siendo la que realmente transmita tu Sender: `YAKUTORING_EC_INPUT_UNIT` se normaliza una vez. Las hojas históricas ya están en mS/cm y no se convierten otra vez desde TDS.
+
+La evidencia usa 18 filas admitidas de 49 y tres fotos, sin independencia de recipientes conocida. MAE/RMSE/máximo observado: v3 **0,3400/0,5543/1,7100 mg/L**; calibrado **0,3975/0,5602/1,5806 mg/L**. El calibrado reduce el máximo y empeora el MAE. Son datos explorados repetidamente; no es garantía por lectura ni evaluación externa o de campo. La demo UPCH V1 contiene datos sintéticos/imputados y se conserva como demostración, separada de estos modelos reales. [Guía de uso y artefactos](ml/LABORATORIO.md).
+
+El sustento de laboratorio, la referencia Hach, el significado ecológico condicional, las limitaciones de transporte y el plan futuro están documentados en el alcance. No se exige medir de nuevo para completar esta integración ni comprar otro Hach. La aptitud del instrumento disponible para campo debe comprobarse conforme a su modelo y procedimiento.
+
+Para ejecutarlo, consulta [dónde está y cómo abrir y comprobar](docs/COMO_ABRIR_Y_COMPROBAR.md). Consulta también [estado de integración](docs/ESTADO_ACUERDOS.md) y [verificación de integración](docs/VERIFICACION_INTEGRACION.md). Los modelos históricos, entrenamiento local y firmware se conservan.
 
 Plataforma React/Vite, Express, serialport y Python para telemetría LoRa, estimación experimental de OD, agrupamiento ambiental y análisis fisicoquímico. El Receiver se conecta por USB al PC Windows. Los visitantes consultan ese mismo backend mediante HTTP.
 
@@ -22,7 +43,7 @@ El **Selector Inteligente de Ecosistemas** compara los modelos NOAA de Rookery B
 
 El panel **Comparación experimental de modelos de oxígeno disuelto** muestra CatBoost, MLP PyTorch, híbrido ponderado 55/45 y Stacking Ridge para el mismo paquete. Consulta [la guía de comparación](ml/COMPARACION.md) para el registro de muestras, la referencia de laboratorio, las unidades, los endpoints y las pruebas.
 
-El dashboard usa **CatBoost 07** por defecto. Los otros modelos quedan disponibles en la configuración avanzada y sus resultados históricos se conservan. La demostración histórica de HistGradientBoosting se habilita agregando `noaa` a `YAKUTORING_ACTIVE_MODELS` y reiniciando el servidor.
+En el entorno de monitoreo `manglar`, el dashboard conserva **CatBoost 07** como referencia Florida. En `laboratorio` utiliza **v3 calibrado**, y el formulario ofrece **v3** como alternativa. Los otros modelos quedan disponibles en la configuración avanzada y sus resultados históricos se conservan. La demostración histórica de HistGradientBoosting se habilita agregando `noaa` a `YAKUTORING_ACTIVE_MODELS` y reiniciando el servidor.
 
 En campo, usa un Sender/Receiver que ya transmita `DATA:SEQ,TEMP,PH,EC,PRES` o `YK,SEQ,TEMP,PH,EC,PRES,AMB,HUM,VPH,VEC,VOD` con `VOD=NA` al retirar la sonda. Si el Sender aún exige la sonda para emitir, haz que emita los cuatro sensores y reserve `NA` para VOD. El Receiver debe entregar la trama por USB a 115200 baudios. La EC transmitida debe venir expresada en mS/cm y la presión en hPa. Las tramas antiguas que usaban ppm en el mismo campo son indistinguibles por su sintaxis.
 

@@ -95,10 +95,10 @@
 }
 .section-tabs {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin-bottom: 15px;
   border-bottom: 1px solid var(--line);
-  overflow-x: auto;
 }
 .section-tabs a {
   white-space: nowrap;
@@ -466,9 +466,6 @@
   }
   .workspace-sidebar nav a[aria-current] {
     box-shadow: inset 0 -2px #42c8b5;
-  }
-  .section-tabs {
-    scrollbar-width: thin;
   }
 }
 @media (prefers-reduced-motion: reduce) {

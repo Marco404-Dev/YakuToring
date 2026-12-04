@@ -46,7 +46,10 @@ export class MLClient {
           Object.entries(process.env).filter(
             ([key]) =>
               !key.startsWith("WHATSAPP_") &&
-              !["YAKUTORING_INGEST_TOKEN", "YAKUTORING_USERS_JSON"].includes(key),
+              !key.startsWith("YAKUTORING_AI_") &&
+              !["YAKUTORING_INGEST_TOKEN", "YAKUTORING_USERS_JSON"].includes(
+                key,
+              ),
           ),
         ),
         PYTHONUNBUFFERED: "1",
@@ -59,6 +62,9 @@ export class MLClient {
           : {}),
         ...(options.databasePath
           ? { YAKUTORING_ML_DB_PATH: options.databasePath }
+          : {}),
+        ...(options.monitorEnvironment
+          ? { YAKUTORING_MONITOR_ENVIRONMENT: options.monitorEnvironment }
           : {}),
       },
     });
