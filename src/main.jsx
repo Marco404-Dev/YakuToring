@@ -38,6 +38,7 @@ import { diagnosticValues } from "../server/templates.js";
 import environments from "../config/environments.json";
 import { LaboratoryPanel, ProjectEvidence } from "./ResearchPanels.jsx";
 import AgentPanel from "./AgentPanel.jsx";
+import "./observatorio.css";
 const local = (at) =>
   at
     ? new Date(at).toLocaleString("es-PE", { timeZone: "America/Lima" })

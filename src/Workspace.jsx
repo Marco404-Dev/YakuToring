@@ -67,13 +67,7 @@ const sections = [
   [
     "modelos",
     "Modelos",
-    [
-      "modelos",
-      "oxigeno",
-      "clustering",
-      "fisicoquimica",
-      "validacion",
-    ],
+    ["modelos", "oxigeno", "clustering", "fisicoquimica", "validacion"],
   ],
   ["agente", "Agente IA", ["agente"]],
   [
@@ -124,7 +118,10 @@ export function Sidebar({ page, onLogout }) {
     <aside className={`workspace-sidebar ${collapsed ? "collapsed" : ""}`}>
       <div className="workspace-brand">
         <span className="brand-mark" aria-hidden="true">
-          ≈
+          <svg viewBox="0 0 40 44" fill="none">
+            <path d="M20 6v18M8 10c0 8 12 8 12 14M32 10c0 8-12 8-12 14M20 24v12M20 28l-9 10M20 28l9 10" />
+            <path d="M4 27c4-3 6-3 10 0M26 27c4-3 6-3 10 0M4 33c3-2 5-2 8 0M28 33c3-2 5-2 8 0" />
+          </svg>
         </span>
         <div>
           <strong>YakuToring</strong>
@@ -161,6 +158,12 @@ export function Sidebar({ page, onLogout }) {
           </a>
         ))}
       </nav>
+      <div className="sidebar-territory">
+        <svg viewBox="0 0 200 70" fill="none" aria-hidden="true">
+          <path d="M-12 26C31-10 48 67 99 28S163-2 214 26M-12 39C31 3 48 80 99 41S163 11 214 39M-12 52C31 16 48 93 99 54S163 24 214 52" />
+        </svg>
+        <span>Tumbes, Perú</span>
+      </div>
       <button
         className="sidebar-logout"
         onClick={onLogout}

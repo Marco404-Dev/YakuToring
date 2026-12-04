@@ -83,3 +83,7 @@ Se aprobó la compilación Vite y se repitieron las **61 pruebas Node sin omisio
 El agente pasa al menú principal como **Agente IA**, con acceso directo desde cualquier módulo. La sección **Modelos** conserva cinco rutas con nombres breves: Catálogo, Oxígeno, Perfiles, Física del agua y Validación. Las pestañas pueden distribuirse en varias filas y ya no usan desplazamiento horizontal. Los títulos completos de cada pantalla y sus funciones se conservan; la página del agente no repite la barra de modelos.
 
 Compilación Vite aprobada. En el ancho habitual del panel se comprobaron las cinco pestañas y el acceso al agente. A 390 px, el agente quedó visible en el menú principal (entre x=210 y x=274); las cinco pestañas ocuparon un contenedor de 347 px, sin desbordamiento horizontal. Se comprobó el enlace del menú hasta el robot en estado listo y se restauró el tamaño original del navegador. No hay cambios en backend, modelos ni métricas.
+
+## Identidad de observatorio · 03/12/2026
+
+Se añade `src/observatorio.css` y se sustituye el signo genérico de la marca por un SVG de cauces y raíces. Títulos editoriales, cifras instrumentales, superficies sobrias y sensores agrupados conservan la paleta verde. Ver [criterios y comprobaciones](IDENTIDAD_VISUAL.md). Compilación, navegación, menú compacto, formularios, ejemplo físico, modo oscuro y tamaños de 1280/390/320 px revisados. No se añaden dependencias ni servicios externos; backend y modelos no se modifican.
