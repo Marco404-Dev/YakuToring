@@ -15,9 +15,9 @@ Inicia sesión con las credenciales privadas guardadas en `repositorio/YakuTorin
 
 ## Comprobar las tres funciones nuevas
 
-1. Abre **Modelos predictivos → Oxígeno disuelto**. En **Laboratorio Hach · modelos reales v3**, introduce 23,69 °C, pH 5,2, conductividad anotada 1,887 mS/cm y presión 999 hPa. Selecciona procedencia archivo y v3 calibrado. El modelo final debe devolver aproximadamente **7,832 mg/L**. Es una prueba de ejecución con una entrada conocida; no es evaluación externa. Prueba la alternativa v3 y exporta el resultado.
-2. Abre **Modelos predictivos → Análisis fisicoquímico**. Pulsa **Cargar ejemplo simulado 25 → 30 °C**. Con salinidad 35 g/kg y presión 1013,25 hPa, deben aparecer 6,772 y 6,237 mg/L, cambio -0,536 mg/L y -7,908 %. Exporta las condiciones. Son escenarios simulados, no lecturas del manglar.
-3. Abre **Modelos predictivos → Agente local**. Comprueba que Qwen figure disponible. Pulsa **Comparar equilibrio** para completar el ejemplo y después **Consultar agente**. Revisa la respuesta y la traza de herramientas. Los otros botones preparan una estimación con los cuatro sensores o una consulta de evidencia. Sin dispositivo conectado debe indicar que no hay lecturas. Si aparece **Respuesta parcial**, revisa qué herramienta no se completó; los cálculos válidos ya obtenidos permanecen visibles.
+1. Abre **Modelos → Oxígeno**. En **Laboratorio Hach · modelos reales v3**, introduce 23,69 °C, pH 5,2, conductividad anotada 1,887 mS/cm y presión 999 hPa. Selecciona procedencia archivo y v3 calibrado. El modelo final debe devolver aproximadamente **7,832 mg/L**. Es una prueba de ejecución con una entrada conocida; no es evaluación externa. Prueba la alternativa v3 y exporta el resultado.
+2. Abre **Modelos → Física del agua**. Pulsa **Cargar ejemplo simulado 25 → 30 °C**. Con salinidad 35 g/kg y presión 1013,25 hPa, deben aparecer 6,772 y 6,237 mg/L, cambio -0,536 mg/L y -7,908 %. Exporta las condiciones. Son escenarios simulados, no lecturas del manglar.
+3. Abre **Agente IA** en el menú principal. Comprueba que Qwen figure disponible. Pulsa **Comparar equilibrio** para completar el ejemplo y después **Consultar agente**. Revisa la respuesta y la traza de herramientas. Los otros botones preparan una estimación con los cuatro sensores o una consulta de evidencia. Sin dispositivo conectado debe indicar que no hay lecturas. Si aparece **Respuesta parcial**, revisa qué herramienta no se completó; los cálculos válidos ya obtenidos permanecen visibles.
 
 ## Instalación en otro equipo
 

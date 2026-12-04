@@ -45,7 +45,7 @@ export const modules = [
   ["campanas", "Campañas experimentales"],
   ["entrenamiento", "Adaptación ambiental", "M10 2v16M3 8h14M5 15l3-3 4 3 4-4"],
   ["modelos", "Modelos predictivos", "M2 16 7 8l5 4 6-9M2 4v12h16"],
-  ["agente", "Agente local", "M3 4h14v12H3z M6 8h1 M13 8h1 M7 12h6"],
+  ["agente", "Agente IA", "M10 1v3 M3 4h14v12H3z M6 8h1 M13 8h1 M7 12h6"],
   ["transferencias", "Importación y exportación"],
   ["whatsapp", "Notificaciones WhatsApp"],
   ["dispositivo", "Dispositivo y sensores", "M3 3h14v11H3z M6 18h8 M10 14v4"],
@@ -66,16 +66,16 @@ const sections = [
   ["iot", "Monitoreo", ["iot", "dispositivo"]],
   [
     "modelos",
-    "Modelos predictivos",
+    "Modelos",
     [
       "modelos",
       "oxigeno",
       "clustering",
       "fisicoquimica",
       "validacion",
-      "agente",
     ],
   ],
+  ["agente", "Agente IA", ["agente"]],
   [
     "entrenamiento",
     "Adaptación ambiental",
@@ -90,7 +90,11 @@ export function SectionNav({ page }) {
   const section = sections.find(([, , routes]) => routes.includes(page));
   if (!section || section[2].length < 2 || section[0] === "iot") return null;
   const names = {
-    validacion: "Investigación y validación",
+    modelos: "Catálogo",
+    oxigeno: "Oxígeno",
+    clustering: "Perfiles",
+    fisicoquimica: "Física del agua",
+    validacion: "Validación",
     datasets: "Datasets",
     anomalias: "Eventos y anomalías",
     entrenamiento: "Entrenamiento personalizado",

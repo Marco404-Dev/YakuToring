@@ -28,7 +28,7 @@ YAKUTORING_AI_URL=http://127.0.0.1:11434
 YAKUTORING_AI_MODEL=qwen3.5:4b
 ```
 
-Inicia el backend y la web según el README. Abre **Modelos predictivos → Agente local**. El estado indica si Ollama está accesible y el modelo instalado. Un modelo descargado aún puede fallar al cargar por memoria; se muestra el error, sin respuestas o cifras inventadas. Con poca memoria libre, cierra aplicaciones prescindibles antes de probar, sin detener procesos ajenos desde el agente.
+Inicia el backend y la web según el README. Abre **Agente IA** en el menú principal. El estado indica si Ollama está accesible y el modelo instalado. Un modelo descargado aún puede fallar al cargar por memoria; se muestra el error, sin respuestas o cifras inventadas. Con poca memoria libre, cierra aplicaciones prescindibles antes de probar, sin detener procesos ajenos desde el agente.
 
 El agente local corre junto al **backend**, no dentro del navegador ni en el ESP32. Un backend alojado en Render no accede automáticamente al Ollama de tu PC. Para esta modalidad inicia YakuToring en el PC; el equipo y Ollama deben permanecer encendidos. No se abre Ollama a Internet ni se configura un túnel automáticamente. La adquisición y la inferencia CatBoost siguen funcionando con Ollama apagado.
 
