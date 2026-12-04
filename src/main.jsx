@@ -726,9 +726,10 @@ function App() {
         configured={auth.configured}
       />
     );
+  const scenicPage = ["resumen", "modelos"].includes(module);
   return (
     <>
-      <div className="workspace-shell">
+      <div className="workspace-shell" data-page={module}>
         <Sidebar page={module} onLogout={() => signOut()} />
         <div className="workspace-content">
           <header className="workspace-topbar">
@@ -779,14 +780,22 @@ function App() {
             </details>
           </header>
           <main className="workspace-main">
-            <div className="intro">
+            <div className={`intro${scenicPage ? " intro--landscape" : ""}`}>
               <div>
+                {scenicPage && <p className="workspace-kicker">Manglares de Tumbes · Perú</p>}
                 <h1>{modules.find(([id]) => id === module)?.[1]}</h1>
               </div>
               <div className="live">
                 <i className={online ? "on" : ""} />
                 {online ? "Servidor en línea" : "Servidor sin conexión"}
               </div>
+              {scenicPage && (
+                <a className="workspace-photo-credit"
+                  href="https://commons.wikimedia.org/wiki/File:Manglares_de_Tumbes.jpg"
+                  target="_blank" rel="noreferrer">
+                  Foto: Javier Távara · CC BY 2.0 · recorte WebP
+                </a>
+              )}
             </div>
             <SectionNav page={module} />
             {[

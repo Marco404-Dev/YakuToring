@@ -1,26 +1,39 @@
-/* Identidad YakuToring: cuaderno de campo + instrumento de observación.
-   Conserva la paleta semántica existente y no cambia la pantalla de acceso. */
+/* YakuToring · profundidad y superficies. Referencias: docs/IDENTIDAD_VISUAL.md. */
 .workspace-shell {
   --field-serif: Georgia, "Times New Roman", serif;
   --field-mono: Consolas, "Liberation Mono", monospace;
+  --field-shadow: 0 2px 4px #123b3005, 0 12px 28px #123b3009;
+  --field-border: color-mix(in srgb, var(--line) 65%, var(--surface));
+  background: var(--navigation);
   font-family: "Segoe UI", Arial, sans-serif;
   font-size: 14px;
   line-height: 1.55;
 }
-
-/* Marca y navegación: un lomo de cuaderno, con el agua como firma. */
+:root[data-theme="dark"] .workspace-shell {
+  --field-shadow: 0 3px 5px #0002, 0 14px 30px #0003;
+}
+.workspace-shell .workspace-content {
+  margin: 12px 12px 12px 0;
+  border: 1px solid var(--field-border);
+  border-radius: 21px;
+  background: var(--canvas);
+  box-shadow: -10px 0 36px #061b2126;
+  min-height: calc(100dvh - 24px);
+}
+/* Navegación sobre el marco profundo. */
 .workspace-shell .workspace-sidebar {
   width: 232px;
   flex-basis: 232px;
-  padding: 30px 18px 18px;
-  border-right: 1px solid #355557;
+  padding: 33px 18px 18px;
+  border-right: 0;
+  background: transparent;
   scrollbar-width: thin;
   scrollbar-color: #47706b var(--navigation);
 }
 .workspace-shell .workspace-brand {
   position: relative;
   gap: 9px;
-  margin-bottom: 35px;
+  margin-bottom: 32px;
   align-items: center;
 }
 .workspace-shell .brand-mark {
@@ -44,52 +57,56 @@
 }
 .workspace-shell .workspace-brand small {
   font-size: 9px;
-  letter-spacing: 1.1px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   line-height: 1.7;
 }
 .workspace-shell .workspace-brand button {
   position: absolute;
-  top: -14px;
-  right: -8px;
-  width: 22px;
-  height: 22px;
+  top: -16px;
+  right: -7px;
+  width: 24px;
+  height: 24px;
   min-width: 0;
   padding: 0;
-  border: 0;
-  font-size: 19px;
-  color: #a7c6c5;
+  border: 1px solid #47706f;
+  background: #ffffff08;
+  border-radius: 7px;
+  font-size: 18px;
+  color: #c3dcd5;
 }
 .workspace-shell .workspace-sidebar nav {
   gap: 5px;
 }
 .workspace-shell .workspace-sidebar nav a {
   min-height: 42px;
-  padding: 10px;
+  padding: 10px 12px;
   font-size: 13px;
   font-weight: 400;
-  letter-spacing: 0.1px;
-  border-radius: 2px;
-  border-left: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
 }
 .workspace-shell .workspace-sidebar nav a[aria-current] {
-  border-left-color: #96d6c4;
-  box-shadow: none;
+  border-color: #6aac9e55;
+  background: linear-gradient(110deg, #2e655d, #224e49);
   color: #f0fffc;
+  box-shadow:
+    inset 0 1px #b6e7d51a,
+    0 4px 10px #061d2226;
 }
 .workspace-shell .workspace-sidebar nav a[href="#agente"] svg {
   color: #96d6c4;
 }
 .sidebar-territory {
   margin-top: auto;
-  padding: 28px 7px 20px;
+  padding: 25px 7px 20px;
   color: #a7c6c5;
   overflow: hidden;
 }
 .workspace-sidebar .sidebar-territory svg {
   display: block;
   width: 100%;
-  height: 55px;
+  height: 50px;
   stroke: #649d92;
   stroke-width: 0.7;
   opacity: 0.65;
@@ -103,10 +120,9 @@
 }
 .workspace-shell .sidebar-logout {
   margin-top: 0;
-  padding: 10px 7px;
-  border: 0;
-  border-top: 1px solid #355557;
-  border-radius: 0;
+  padding: 11px 10px;
+  border: 1px solid #355557;
+  border-radius: 8px;
   text-align: left;
   font-size: 12px;
   font-weight: 400;
@@ -125,112 +141,172 @@
 .workspace-shell .workspace-sidebar.collapsed .sidebar-logout {
   margin-top: auto;
 }
-
-/* Títulos editoriales y medidas instrumentales cumplen papeles distintos. */
+/* Marco, contenido y contexto territorial. */
 .workspace-shell .workspace-topbar {
   position: static;
-  min-height: 60px;
-  padding: 11px clamp(20px, 3.5vw, 46px);
+  min-height: 62px;
+  padding: 12px clamp(20px, 3vw, 36px);
   gap: 9px;
-  background: var(--canvas);
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  border-bottom-color: var(--field-border);
 }
 .workspace-shell .workspace-location {
-  font-size: 11px;
-  letter-spacing: 0.4px;
+  font-size: 12px;
+  font-weight: 600;
 }
 .workspace-topbar .interpret-status {
   font-size: 10px;
   font-weight: 500;
-  border-radius: 2px;
-  padding: 4px 7px;
+  border-radius: 20px;
+  padding: 5px 9px;
 }
 .workspace-topbar .user-menu > summary {
   font-size: 11px;
   font-weight: 500;
 }
 .workspace-shell .workspace-main {
-  padding: 30px clamp(20px, 3.5vw, 46px) 20px;
+  padding: 26px clamp(20px, 3vw, 36px) 20px;
 }
 .workspace-shell .workspace-main > .intro {
-  align-items: flex-end;
+  align-items: center;
   gap: 16px;
-  padding-bottom: 23px;
+  padding: 0;
   margin-bottom: 24px;
-  border-bottom: 1px solid var(--line);
+  border: 0;
 }
 .workspace-shell .workspace-main .intro h1 {
   margin: 0;
-  font-family: var(--field-serif);
-  font-size: clamp(32px, 3.9vw, 48px);
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -1.4px;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: clamp(27px, 3vw, 36px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -1.3px;
   text-wrap: balance;
 }
 .workspace-main .intro .live {
-  font-family: var(--field-mono);
   font-size: 10px;
   line-height: 1.7;
   white-space: nowrap;
   gap: 7px;
 }
 .workspace-main .live i {
-  width: 5px;
-  height: 5px;
-  box-shadow: none;
+  width: 6px;
+  height: 6px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.workspace-shell .workspace-main > .intro--landscape {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 208px;
+  padding: 30px 32px 44px;
+  border: 1px solid #ffffff2b;
+  border-radius: 16px;
+  color: #f5fffb;
+  background: #143f38;
+  box-shadow: 0 12px 26px #163b331a;
+}
+.intro--landscape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(90deg, #0a302dee 0%, #0a302dc4 37%, #0a302d20 100%),
+    url("/manglar/tumbes-1.webp");
+  background-size: cover;
+  background-position:
+    center,
+    center 66%;
+}
+.workspace-shell .workspace-main .intro--landscape h1 {
+  color: #fff;
+  font-size: clamp(30px, 3.4vw, 44px);
+}
+.workspace-main .workspace-kicker {
+  margin: 0 0 11px;
+  color: #cae7dc;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+.workspace-main .intro--landscape .live {
+  align-self: flex-start;
+  padding: 6px 10px;
+  border: 1px solid #b9ebd73d;
+  border-radius: 20px;
+  color: #f5fffb;
+  background: #0b302e9e;
+}
+.workspace-main .workspace-photo-credit {
+  position: absolute;
+  right: 18px;
+  bottom: 11px;
+  color: #eefcf5;
+  font-size: 9px;
+  padding: 2px 6px;
+  background: #09251d99;
+  border-radius: 4px;
+  text-decoration-color: #eefcf55c;
 }
 .workspace-shell .section-tabs {
-  gap: 4px 19px;
-  margin-top: -10px;
-  margin-bottom: 25px;
-  padding-bottom: 0;
+  gap: 5px;
+  margin: -6px 0 24px;
+  padding: 5px;
+  width: fit-content;
+  max-width: 100%;
+  background: color-mix(in srgb, var(--line) 45%, var(--canvas));
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
 }
 .workspace-shell .section-tabs a {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 7px;
   font-size: 12px;
   font-weight: 500;
-  padding: 9px 0 11px;
 }
 .workspace-shell .section-tabs a[aria-current] {
-  font-weight: 600;
+  background: var(--surface);
+  box-shadow:
+    0 2px 5px #123b3012,
+    0 0 0 1px var(--field-border);
+  font-weight: 650;
 }
 .workspace-main :is(h2, h3) {
-  letter-spacing: -0.35px;
+  letter-spacing: -0.4px;
   font-weight: 600;
   line-height: 1.3;
 }
 .workspace-main h2 {
-  font-size: 19px;
+  font-size: 18px;
 }
 .workspace-main h3 {
-  font-size: 16px;
+  font-size: 15px;
 }
 .workspace-main p {
   line-height: 1.7;
 }
 .workspace-main > footer {
-  margin-top: 36px;
+  margin-top: 32px;
   padding-top: 18px;
   font-size: 11px;
   line-height: 1.8;
   text-align: left;
 }
-
-/* Superficies sobrias, líneas finas y controles legibles. */
+/* Tres niveles: lienzo, paneles de trabajo y controles interiores. */
 .workspace-main
-  :is(
-    .panel,
-    .template-card,
-    .home-probe,
-    .home-recommended,
-    .home-engine,
-    .home-sensor
-  ) {
-  border-radius: 3px;
-  box-shadow: none;
+  :is(.panel, .template-card, .home-probe, .home-recommended, .home-engine) {
+  border: 1px solid var(--field-border);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: var(--field-shadow);
 }
 .workspace-main
   :is(.workspace-section, .guidance, .home-engine, .home-recommended) {
-  padding: clamp(19px, 2.3vw, 28px);
+  padding: clamp(19px, 2.1vw, 27px);
 }
 .workspace-main .workspace-section {
   margin-block: 20px;
@@ -244,16 +320,24 @@
 .workspace-shell button {
   font-size: 12px;
   font-weight: 600;
-  border-radius: 3px;
-  box-shadow: none;
+  border-radius: 7px;
+  box-shadow: 0 1px 2px #163b3308;
+}
+.workspace-shell button.primary {
+  background: #117c72;
+  border-color: #117c72;
+  box-shadow:
+    inset 0 1px #ffffff26,
+    0 3px 6px #117c7226;
 }
 .workspace-shell :is(input, select, textarea) {
   font-family: inherit;
-  border-radius: 3px;
+  border-radius: 7px;
   border-color: var(--line);
   color: var(--ink);
-  background-color: var(--surface);
+  background-color: color-mix(in srgb, var(--surface) 92%, var(--canvas));
   line-height: 1.5;
+  box-shadow: inset 0 1px 2px #163b3305;
 }
 .workspace-main input[type="number"] {
   font-family: var(--field-mono);
@@ -269,8 +353,9 @@
 }
 .workspace-main fieldset {
   border: 1px solid var(--line);
-  border-radius: 2px;
+  border-radius: 9px;
   padding: 18px;
+  background: color-mix(in srgb, var(--canvas) 60%, var(--surface));
 }
 .workspace-main legend {
   padding-inline: 7px;
@@ -295,10 +380,14 @@
   font-variant-numeric: tabular-nums;
   padding-block: 13px;
 }
+.workspace-main .reading-results {
+  gap: 10px;
+}
 .workspace-main .reading-results > div {
-  border-radius: 2px;
-  border-width: 0 0 1px;
-  padding: 12px 0;
+  border: 1px solid var(--field-border);
+  border-radius: 9px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--canvas) 60%, var(--surface));
 }
 .workspace-main
   :is(
@@ -314,32 +403,36 @@
   font-size: 13px;
   line-height: 1.6;
 }
-
-/* La lectura de OD conserva la mayor jerarquía en Inicio. */
+/* Inicio: lectura principal y módulos de apoyo con distinto peso. */
 .workspace-main .home-dashboard {
-  gap: 22px;
+  gap: 20px;
 }
 .workspace-main .home-overview {
   gap: 18px;
 }
 .workspace-main .home-hero {
   position: relative;
-  border-radius: 3px;
-  border-top: 3px solid #96d6c4;
-  padding: clamp(22px, 3vw, 36px);
+  border-radius: 15px;
+  border: 1px solid #4e918270;
+  padding: clamp(23px, 3vw, 34px);
+  background:
+    radial-gradient(ellipse at 100% 0%, #39776c88, transparent 65%), #103b46;
+  box-shadow:
+    inset 0 1px #c7f6e626,
+    0 10px 23px #153e3b1f;
 }
 .workspace-main .home-hero h2 {
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 11px;
+  font-weight: 500;
   letter-spacing: 1px;
   text-transform: uppercase;
 }
 .workspace-main .home-value {
-  margin-block: 28px 18px;
+  margin-block: 23px 16px;
 }
 .workspace-main .home-value strong {
-  font-family: var(--field-mono);
-  font-weight: 400;
+  font-family: "Segoe UI", sans-serif;
+  font-weight: 300;
   letter-spacing: -4px;
 }
 .workspace-main .home-value span {
@@ -347,20 +440,26 @@
   font-size: 13px;
 }
 .workspace-main .home-sensors {
-  gap: 0;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--surface);
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  overflow: visible;
 }
 .workspace-main .home-sensor {
-  border: 0;
-  border-right: 1px solid var(--line);
-  border-radius: 0;
-  padding: 20px 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 11px;
+  padding: 20px 15px;
+  box-shadow: var(--field-shadow);
+  background: var(--surface);
 }
-.workspace-main .home-sensor:last-child {
-  border-right: 0;
+.workspace-main .home-sensor svg {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  border-radius: 9px;
 }
 .workspace-main .home-sensor h2 {
   font-size: 11px;
@@ -373,30 +472,50 @@
   font-weight: 400;
 }
 .workspace-main .home-mode {
-  border-radius: 3px;
+  border-radius: 9px;
+  background: var(--canvas);
+  border-color: var(--field-border);
 }
 .workspace-main .home-mode button {
   min-height: 36px;
+  box-shadow: none;
 }
-
-/* El agente comparte la identidad; conserva el robot y sus estados. */
+.workspace-main .home-probe {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+/* El robot ocupa una escena propia. */
 .workspace-main .yaku-agent__hero {
-  border-radius: 3px;
-  border-top: 3px solid var(--accent);
+  border-radius: 16px;
+  border: 1px solid var(--field-border);
   padding: clamp(23px, 3vw, 36px);
+  background: linear-gradient(
+    115deg,
+    var(--surface) 20%,
+    color-mix(in srgb, var(--agent-soft) 85%, var(--surface))
+  );
+  box-shadow: var(--field-shadow);
 }
 .workspace-main .yaku-agent__welcome h2 {
-  font-family: var(--field-serif);
-  font-size: clamp(34px, 4.2vw, 48px);
-  font-weight: 400;
-  letter-spacing: -1.5px;
-  line-height: 1.07;
+  font-family: "Segoe UI", sans-serif;
+  font-size: clamp(33px, 3.8vw, 45px);
+  font-weight: 650;
+  letter-spacing: -1.8px;
+  line-height: 1.1;
 }
 .workspace-main .yaku-agent__eyebrow {
   font-family: var(--field-mono);
   font-size: 9px;
   font-weight: 400;
   letter-spacing: 1px;
+}
+.workspace-main .yaku-agent__halo {
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow:
+    inset 0 1px #ffffff55,
+    0 12px 27px #1a675814;
+  background: color-mix(in srgb, var(--agent-soft) 65%, var(--surface));
 }
 .workspace-main
   :is(
@@ -405,39 +524,57 @@
     .yaku-agent__guide,
     .yaku-agent__answer
   ) {
-  border-radius: 3px;
-  box-shadow: none;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  box-shadow: var(--field-shadow);
 }
 .workspace-main .yaku-agent button.yaku-agent__example {
-  border-radius: 3px;
-  border-width: 0 0 1px;
-  padding: 17px 2px;
-  background: transparent;
+  border-radius: 10px;
+  border: 1px solid var(--field-border);
+  padding: 17px 13px;
+  background: var(--surface);
+  box-shadow: 0 2px 4px #123b3005;
 }
 .workspace-main .yaku-agent button.yaku-agent__example:hover:not(:disabled) {
-  transform: none;
-  background: var(--agent-soft);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px #123b3012;
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
 }
 .workspace-main .yaku-agent__example-icon {
-  background: transparent;
-  border-radius: 0;
+  border-radius: 9px;
 }
 .workspace-main .yaku-agent__orbit-label {
-  border-radius: 2px;
-  transform: none;
+  border-radius: 5px;
+  transform: rotate(5deg);
   font-family: var(--field-mono);
   font-weight: 400;
   letter-spacing: 0.5px;
+  box-shadow: 0 3px 8px #123b3010;
 }
 .workspace-main .yaku-agent__connection > strong {
-  font-family: var(--field-serif);
-  font-weight: 400;
-  font-size: 25px;
+  font-family: "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: 22px;
 }
-
 @media (max-width: 1100px) and (min-width: 681px) {
+  .workspace-shell .workspace-sidebar {
+    width: 194px;
+    flex-basis: 194px;
+    padding-inline: 12px;
+  }
+  .workspace-shell .workspace-brand strong {
+    font-size: 22px;
+  }
+  .workspace-shell .workspace-brand small {
+    font-size: 8px;
+    letter-spacing: 0.5px;
+  }
+  .workspace-shell .workspace-sidebar.collapsed {
+    width: 70px;
+    flex-basis: 70px;
+  }
   .workspace-main .yaku-agent__hero {
-    grid-template-columns: minmax(0, 1fr) 170px;
+    grid-template-columns: minmax(0, 1fr) 160px;
     gap: 10px;
     padding: 24px;
   }
@@ -448,49 +585,31 @@
     min-height: 180px;
   }
   .workspace-main .yaku-agent__scene .yaku-robot {
-    width: 190px;
+    width: 180px;
   }
   .workspace-main .yaku-agent__halo {
-    width: 160px;
-    height: 160px;
+    width: 150px;
+    height: 150px;
   }
   .workspace-main .yaku-agent__orbit-label {
     font-size: 7px;
   }
-  .workspace-shell .workspace-sidebar {
-    width: 200px;
-    flex-basis: 200px;
-    padding-inline: 13px;
-  }
-  .workspace-shell .workspace-brand strong {
-    font-size: 22px;
-  }
-  .workspace-shell .workspace-brand small {
-    font-size: 8px;
-    letter-spacing: 0.7px;
-  }
-  .workspace-shell .workspace-sidebar.collapsed {
-    width: 70px;
-    flex-basis: 70px;
-  }
-}
-@media (max-width: 760px) {
-  .workspace-main .home-sensor {
-    border-bottom: 1px solid var(--line);
-  }
-  .workspace-main .home-sensor:nth-child(2n) {
-    border-right: 0;
-  }
-  .workspace-main .home-sensor:nth-last-child(-n + 2) {
-    border-bottom: 0;
-  }
 }
 @media (max-width: 680px) {
+  .workspace-shell {
+    display: block;
+  }
+  .workspace-shell .workspace-content {
+    margin: 0 7px 7px;
+    border-radius: 15px;
+    min-height: 0;
+  }
   .workspace-shell .workspace-sidebar,
   .workspace-shell .workspace-sidebar.collapsed {
     width: 100%;
-    padding: 12px 16px 0;
+    padding: 12px 16px 5px;
     height: auto;
+    background: var(--navigation);
   }
   .workspace-shell .workspace-brand,
   .workspace-shell .workspace-sidebar.collapsed .workspace-brand {
@@ -507,14 +626,14 @@
   .workspace-shell .workspace-brand strong {
     font-size: 23px;
   }
+  .workspace-shell .workspace-brand small {
+    font-size: 8px;
+  }
   .workspace-shell .workspace-brand button,
   .workspace-shell .workspace-sidebar.collapsed .workspace-brand button {
     position: absolute;
     top: 5px;
     right: 0;
-  }
-  .workspace-shell .workspace-brand small {
-    font-size: 8px;
   }
   .workspace-shell .workspace-sidebar nav {
     gap: 0;
@@ -525,6 +644,7 @@
     font-size: 10px;
     border: 0;
     border-bottom: 2px solid transparent;
+    border-radius: 7px;
     padding: 6px 8px;
   }
   .workspace-shell .workspace-sidebar nav a[aria-current] {
@@ -534,34 +654,89 @@
     display: none;
   }
   .workspace-shell .workspace-topbar {
-    padding: 10px 18px;
+    padding: 10px 14px;
     min-height: 50px;
+    border-radius: 14px 14px 0 0;
   }
   .workspace-shell .workspace-main {
-    padding: 22px 18px 18px;
+    padding: 20px 13px 16px;
   }
   .workspace-shell .workspace-main > .intro {
     align-items: flex-start;
     flex-direction: column;
     gap: 11px;
-    padding-bottom: 18px;
     margin-bottom: 22px;
   }
   .workspace-shell .workspace-main .intro h1 {
-    font-size: 36px;
+    font-size: 29px;
+  }
+  .workspace-shell .workspace-main > .intro--landscape {
+    min-height: 215px;
+    padding: 22px 21px 42px;
+    gap: 16px;
+    justify-content: center;
+  }
+  .workspace-shell .workspace-main .intro--landscape h1 {
+    font-size: 32px;
+  }
+  .workspace-main .intro--landscape .live {
+    align-self: flex-start;
+  }
+  .workspace-main .workspace-photo-credit {
+    right: 9px;
+    bottom: 10px;
+    font-size: 8px;
+    max-width: calc(100% - 18px);
+  }
+  .workspace-main .workspace-kicker {
+    font-size: 8px;
+    letter-spacing: 1.3px;
   }
   .workspace-shell .section-tabs {
-    gap: 3px 14px;
+    gap: 3px;
+    padding: 4px;
   }
   .workspace-shell .section-tabs a {
     font-size: 11px;
+    padding: 7px 9px;
   }
   .workspace-main .yaku-agent__hero {
     padding: 24px 20px;
   }
+  .workspace-main .home-sensors {
+    gap: 10px;
+  }
+  .workspace-main .home-sensor {
+    flex-direction: column;
+    gap: 9px;
+    padding: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-main .yaku-agent button.yaku-agent__example:hover:not(:disabled) {
+    transform: none;
+  }
 }
 @media print {
-  .workspace-shell .workspace-main .intro h1 {
-    font-size: 28px;
+  .workspace-shell .workspace-content {
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .workspace-main .intro--landscape::before {
+    background: none;
+  }
+  .workspace-shell .workspace-main .intro--landscape {
+    min-height: 0;
+    border: 0;
+    box-shadow: none;
+    background: white;
+  }
+  .workspace-shell .workspace-main .intro--landscape h1,
+  .workspace-main .workspace-kicker {
+    color: #142d35;
+  }
+  .workspace-main .workspace-photo-credit {
+    display: none;
   }
 }

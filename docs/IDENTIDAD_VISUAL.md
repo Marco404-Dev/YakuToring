@@ -1,17 +1,26 @@
-# Identidad visual de YakuToring
+# Identidad visual de YakuToring · revisión 2
 
-La interfaz combina el carácter editorial de un cuaderno de campo con la precisión de un instrumento de observación. Conserva la paleta verde de la aplicación, sus estados semánticos y sus funciones.
+La revisión responde a la petición de dar mayor profundidad a la interfaz y guiarse por referencias de internet. Conserva el verde, la marca vectorial y los accesos principales. La propuesta editorial anterior se conserva en el historial de Git.
 
-- **Marca:** símbolo vectorial de cauces y raíces; líneas de agua como firma del menú. Son ilustraciones abstractas, no cartografía ni mediciones.
-- **Tipografía:** Georgia para el nombre y los títulos principales; Segoe UI para lectura y controles; Consolas para medidas y campos numéricos. Todas usan fuentes del sistema y alternativas locales.
-- **Jerarquía:** el OD mantiene el mayor peso en Inicio. Los títulos, las medidas, las explicaciones y los controles cumplen papeles visuales distintos.
-- **Superficies:** bordes finos, esquinas discretas, tablas ordenadas y sensores agrupados en una banda. El agente comparte el estilo y conserva su robot.
-- **Adaptación:** menú compacto, pestañas con salto de fila, formularios de una columna cuando falta espacio, tema oscuro y preferencias de movimiento reducido.
+## Referencias consultadas
 
-Las reglas están centralizadas en `src/observatorio.css`, importado después de los estilos existentes. Se limitan al espacio de trabajo autenticado. La pantalla de acceso, las clases y colores de estados, las rutas y los cálculos existentes se conservan. No se descargan fuentes, imágenes ni bibliotecas nuevas.
+- [Linear: How we redesigned the Linear UI](https://linear.app/now/how-we-redesigned-the-linear-ui): separación entre el marco de navegación, los paneles y el contenido; jerarquía y alineación. Se inspeccionó la imagen oficial de la interfaz.
+- [ThingsBoard: Smart farming](https://thingsboard.io/use-cases/smart-farming/): composición modular de un panel de monitoreo, con una región visual dominante y módulos de apoyo. Se inspeccionó la captura oficial del dashboard claro.
 
-## Revisión del 03/12/2026
+Son referencias de composición; sus capturas, mapas, datos y código no se incorporan a YakuToring.
 
-Compilación Vite aprobada, con 58 módulos. Se inspeccionaron Inicio, Agente IA, Modelos, Física del agua y Configuración en el navegador local, además del menú expandido y compacto. Se comprobaron 1280 px, el ancho habitual del panel y móviles de 390 y 320 px. El agente siguió visible entre los primeros accesos móviles; no se observó desbordamiento horizontal del documento en las vistas comprobadas.
+## Aplicación al proyecto
 
-El ejemplo simulado 25 → 30 °C conservó sus resultados: 6,772 y 6,237 mg/L, cambio de −0,536 mg/L y −7,908 %. Configuración conservó sus valores y sus campos cabían a 320 px. Se revisó el modo oscuro y se restauró el modo claro y el tamaño original. La consola del navegador no registró errores durante la revisión. Estas comprobaciones se refieren a presentación y uso de la interfaz.
+- **Marco profundo:** navegación verde oscura y área de trabajo elevada, con bordes y sombra exterior.
+- **Tres superficies:** lienzo, paneles elevados y controles interiores. Las sombras, los radios y el contraste distinguen sus funciones.
+- **Contexto territorial:** fotografía de manglar en la cabecera de Inicio y Modelos. Las herramientas de cálculo conservan una cabecera compacta. Se reutiliza `public/manglar/tumbes-1.webp`, ya presente en la pantalla de acceso, con crédito visible a Javier Távara, CC BY 2.0 y enlace al [original en Commons](https://commons.wikimedia.org/wiki/File:Manglares_de_Tumbes.jpg). La imagen es contextual; no representa una medición ni una ubicación de sensores.
+- **Tipografía:** Segoe UI para títulos y controles; Georgia conserva el nombre de la marca; Consolas facilita leer campos numéricos. Son fuentes del sistema con alternativas locales.
+- **Datos y acciones:** OD conserva el mayor peso en Inicio, cada sensor tiene su superficie, las pestañas muestran la selección como un control interior y el robot conserva su escena y estados.
+
+Las reglas están centralizadas en `src/observatorio.css`. `src/main.jsx` añade solo la variante visual de cabecera, el contexto geográfico y el crédito de la foto. Se conservan los cálculos, rutas, datos, backend y modelos. No se añaden bibliotecas, servicios ni fuentes remotas; la pantalla de acceso permanece intacta.
+
+## Comprobación del 03/12/2026
+
+Compilación Vite aprobada, con 58 módulos. Se revisaron Inicio en 1280 px, Modelos en el ancho habitual del panel y en 390 px, Agente IA en escritorio y modo oscuro, y Física del agua en 320 px. Las vistas comprobadas no desbordaron horizontalmente; las pestañas saltan de fila y el agente sigue entre los accesos visibles en móvil. Se restauraron el modo claro y el tamaño original.
+
+El ejemplo físico simulado conservó 6,772 y 6,237 mg/L, cambio de −0,536 mg/L y −7,908 %. La cabecera de paisaje no aparece en la herramienta de cálculo. No se observaron errores de consola durante la revisión. Son comprobaciones de presentación y uso de la interfaz.

@@ -87,3 +87,7 @@ Compilación Vite aprobada. En el ancho habitual del panel se comprobaron las ci
 ## Identidad de observatorio · 03/12/2026
 
 Se añade `src/observatorio.css` y se sustituye el signo genérico de la marca por un SVG de cauces y raíces. Títulos editoriales, cifras instrumentales, superficies sobrias y sensores agrupados conservan la paleta verde. Ver [criterios y comprobaciones](IDENTIDAD_VISUAL.md). Compilación, navegación, menú compacto, formularios, ejemplo físico, modo oscuro y tamaños de 1280/390/320 px revisados. No se añaden dependencias ni servicios externos; backend y modelos no se modifican.
+
+## Profundidad visual con referencias · 03/12/2026
+
+La revisión 2 sustituye el tratamiento editorial plano por un marco oscuro con área de trabajo elevada, tres niveles de superficie, sombras suaves y fotografía contextual en Inicio/Modelos. Referencias visuales de Linear y ThingsBoard, enlaces, crédito de la imagen local y comprobaciones en [IDENTIDAD_VISUAL.md](IDENTIDAD_VISUAL.md). Compilación aprobada; 1280/390/320 px, tema oscuro y ejemplo físico revisados. Backend, modelos y datos sin cambios.
