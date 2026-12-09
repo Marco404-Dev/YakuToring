@@ -60,14 +60,29 @@
       "name": "Laboratorio",
       "ecosystem": "Mediciones experimentales",
       "regulatoryProfile": "lab",
-      "availability": "pending",
-      "validation": "Pendiente",
-      "dataset": null,
-      "variables": {},
+      "availability": "experimental",
+      "validation": "Diagnóstico de desarrollo: 18 filas, tres fotos, sin validación independiente",
+      "dataset": {
+        "name": "Hojas de laboratorio con referencia Hach",
+        "records": 18,
+        "geography": "Laboratorio; sin evaluación de campo"
+      },
+      "variables": {
+        "temperatura_c": "°C",
+        "ph": "pH",
+        "conductividad_ms_cm": "mS/cm",
+        "presion_hpa": "hPa"
+      },
       "artifacts": null,
+      "laboratoryArtifacts": {
+        "manifest": "models/laboratorio/manifest.json",
+        "default": "v3_calibrado",
+        "alternative": "v3"
+      },
       "limitations": [
-        "Dataset especializado pendiente de incorporación.",
-        "La corrección local y el clustering exploratorio requieren muestras físicas independientes."
+        "Datos explorados repetidamente; las fotos no identifican recipientes independientes.",
+        "Conductividad anotada desde TDS; equivalencia iónica y compensación a 25 °C sin verificar.",
+        "El clustering especializado y la evaluación independiente siguen pendientes. La demo UPCH V1 se conserva separada."
       ]
     }
   }

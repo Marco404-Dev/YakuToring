@@ -24,6 +24,7 @@ from collections import deque
 from adaptive import Registry, import_configured_models, storage
 from adaptive_campaign import Campaigns
 from adaptive_baseline import apalachicola
+from laboratory import Laboratory, LaboratoryMonitor
 
 def wire(raw,lot):
     # Lista positiva: VOD, referencia OD, humedad y voltajes no pasan al ML.
@@ -103,7 +104,8 @@ def main():
     if environment not in REGISTRY['environments']:
         raise ValueError('Entorno de monitoreo desconocido.')
     automatic = REGISTRY['environments'][environment].get('artifacts') or {}
-    comparison = Comparison(engine.db, Models(enabled=flags if automatic.get('catboost') else set(), environment=environment))
+    laboratory = Laboratory()
+    comparison = Comparison(engine.db, LaboratoryMonitor(laboratory) if environment == 'laboratorio' else Models(enabled=flags if automatic.get('catboost') else set(), environment=environment))
     models_by_env = {environment: comparison.models}
     datasets = Datasets(engine.db)
     import_configured_models(storage())
@@ -124,6 +126,7 @@ def main():
             'provisionalEC': od.allow_provisional,
             'experimentalOd': od.snapshot(engine.settings['lotId']),
             'comparison': comparison.snapshot(),
+            'laboratoryModel': laboratory.describe(),
         }
 
     print(json.dumps({'event':'ready','snapshot':with_od(engine.snapshot())},allow_nan=False),flush=True)
@@ -139,7 +142,9 @@ def main():
                     od.ingest(row, engine.settings['lotId'])
                 reason = ('Dataset especializado pendiente de incorporación.' if not automatic.get('catboost')
                           else None if od.allow_provisional else 'La conductividad del dispositivo requiere validación antes de estimar OD.')
-                if reason:
+                if environment == 'laboratorio':
+                    run = laboratory.live(row)
+                elif reason:
                     run = comparison.models.predict(row, blocked=reason)
                     run['status'] = reason
                 else:
@@ -150,7 +155,7 @@ def main():
                 live = comparison.ingest(row, run)
                 values = [row.get(field) for field in ("temperature", "ph", "conductivity", "pressure")]
                 adaptive = None
-                if all(number(value) for value in values[:3]):
+                if environment != 'laboratorio' and all(number(value) for value in values[:3]):
                     if window and (pd.Timestamp(row["at"]) - pd.Timestamp(window[-1][0])).total_seconds() > 900:
                         window.clear()
                     window.append((row["at"], values))
@@ -164,6 +169,8 @@ def main():
                     except Exception:
                         logging.exception("Falló la estimación adaptativa")
                 data = with_od(snapshot)
+            elif op=='laboratory_models':data=laboratory.describe()
+            elif op=='laboratory_predict':data=laboratory.predict(message.get('rows'), message.get('mode'), message.get('origin'))
             elif op=='configure':data=with_od(engine.configure(message['settings']))
             elif op=='snapshot':data=with_od(engine.snapshot())
             elif op=='export':data={'csv':engine.export()}

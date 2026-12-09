@@ -1,5 +1,9 @@
 # Integración V12 y validación OD
 
+## Actualización de laboratorio y alcance de este archivo
+
+Los modelos locales reales **CatBoost v3 calibrado** (seleccionado para laboratorio) y **v3** (alternativa por MAE) están integrados mediante exportaciones CBM verificadas. Usa [Laboratorio](LABORATORIO.md) para su contrato de cuatro sensores, evidencia y reproducción. No requieren hora, historial, código de mezcla ni OD medido como entrada. Este archivo conserva a continuación las instrucciones de las ramas históricas NOAA y V12/V5; no debe confundirse esa configuración temporal con el modelo de laboratorio actual. El flujo de referencia Hach existente se conserva sin cambios.
+
 ## Candidato NOAA experimental
 
 El artefacto `models/05_candidato_ligero_HistGradientBoosting.joblib` es una copia exacta del suministrado. El proceso Python comprueba su SHA-256 antes de deserializar con scikit-learn 1.7.2 y verifica que el diccionario contenga el estimador HistGradientBoostingRegressor y las ocho columnas esperadas en orden. Usa `Temp`, `pH`, `SpCond`, `BP_hPa`, `hora_sin`, `hora_cos`, `dia_sin` y `dia_cos`.

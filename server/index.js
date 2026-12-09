@@ -13,6 +13,7 @@ import { Collection } from "./collection.js";
 import { normalizeConductivity } from "./conductivity.js";
 import { installEnvironmentRoutes } from "./environment.js";
 import { AnomalyLog } from "./anomaly-log.js";
+import { ResearchAgent, makeAgentTools } from "./research-agent.js";
 import {
   updateDeliveries,
   verifySignature,
@@ -29,8 +30,10 @@ const app = express();
 app.disable("x-powered-by");
 const parseJson = express.json({ limit: "16kb" });
 app.use((req, res, next) =>
-  req.path === webhookPath || /^\/api\/adaptive\/campaigns\/\d+\/reference$/.test(req.path)
-    ? next() : parseJson(req, res, next),
+  req.path === webhookPath ||
+  /^\/api\/adaptive\/campaigns\/\d+\/reference$/.test(req.path)
+    ? next()
+    : parseJson(req, res, next),
 );
 const permissions = installSecurity(app, root, portNumber);
 app.use("/api", permissions.sender);
@@ -50,22 +53,63 @@ app.get("/healthz", (_, res) =>
   }),
 );
 await installEnvironmentRoutes(app, root, permissions, ml);
-app.get("/api/adaptive/models", async (_, res) => res.json(await ml.request("adaptive_models")));
+app.get("/api/laboratory/models", async (_, res) =>
+  res.json(await ml.request("laboratory_models")),
+);
+app.post("/api/laboratory/predict", async (req, res) =>
+  res.json(
+    await ml.request("laboratory_predict", {
+      rows: req.body?.rows,
+      mode: req.body?.mode,
+      origin: req.body?.origin,
+    }),
+  ),
+);
+app.get("/api/adaptive/models", async (_, res) =>
+  res.json(await ml.request("adaptive_models")),
+);
 app.post("/api/adaptive/models", permissions.admin, async (req, res) =>
-  res.json(await ml.request("adaptive_settings", { action: req.body?.action, key: req.body?.key })));
+  res.json(
+    await ml.request("adaptive_settings", {
+      action: req.body?.action,
+      key: req.body?.key,
+    }),
+  ),
+);
 app.post("/api/adaptive/predict", async (req, res) =>
-  res.json(await ml.request("adaptive_predict", {
-    rows: req.body?.rows, conductivity: req.body?.conductivity, at: req.body?.at,
-  })));
+  res.json(
+    await ml.request("adaptive_predict", {
+      rows: req.body?.rows,
+      conductivity: req.body?.conductivity,
+      at: req.body?.at,
+    }),
+  ),
+);
 for (const [method, suffix, operation, handlers] of [
   ["get", "", "campaign_records", []],
-  ["post", "/reference", "campaign_reference", [express.json({ limit: "1mb" })]],
+  [
+    "post",
+    "/reference",
+    "campaign_reference",
+    [express.json({ limit: "1mb" })],
+  ],
   ["post", "/train", "campaign_train", []],
 ]) {
-  app[method](`/api/adaptive/campaigns/:id${suffix}`, ...handlers, async (req, res) => {
-    const session = collectionId(req);
-    res.json(await ml.request(operation, { session, row: req.body?.row, csv: req.body?.csv, transfer: req.body?.transfer }));
-  });
+  app[method](
+    `/api/adaptive/campaigns/:id${suffix}`,
+    ...handlers,
+    async (req, res) => {
+      const session = collectionId(req);
+      res.json(
+        await ml.request(operation, {
+          session,
+          row: req.body?.row,
+          csv: req.body?.csv,
+          transfer: req.body?.transfer,
+        }),
+      );
+    },
+  );
 }
 let serial,
   busy = false,
@@ -108,6 +152,17 @@ const readings = [],
   attempts = [],
   requests = new Map();
 const sessionId = crypto.randomUUID();
+let researchAgent, researchAgentConfigError;
+try {
+  researchAgent = new ResearchAgent({ execute: makeAgentTools({ ml, readings: () => readings }) });
+} catch (error) { researchAgentConfigError = error.message; }
+app.get("/api/research-agent/status", async (_, res) =>
+  res.json(researchAgent ? await researchAgent.status() : { ready: false, provider: 'Ollama local', message: researchAgentConfigError }),
+);
+app.post("/api/research-agent/chat", async (req, res) => {
+  if (!researchAgent) throw new Error(researchAgentConfigError);
+  res.json(await researchAgent.chat(req.body?.question));
+});
 collection.db.exec(
   "CREATE TABLE IF NOT EXISTS whatsapp_diagnostics (id TEXT PRIMARY KEY, at TEXT NOT NULL, result TEXT NOT NULL)",
 );
@@ -476,11 +531,9 @@ app.get("/api/ports", permissions.admin, async (_, res, next) => {
 });
 app.post("/api/connect", permissions.admin, async (req, res, next) => {
   if (cloudSerial)
-    return res
-      .status(409)
-      .json({
-        error: "Usa el agente Heltec en la computadora conectada por USB.",
-      });
+    return res.status(409).json({
+      error: "Usa el agente Heltec en la computadora conectada por USB.",
+    });
   if (busy || serial)
     return res
       .status(409)
@@ -553,11 +606,9 @@ app.post("/api/connect", permissions.admin, async (req, res, next) => {
 });
 app.post("/api/disconnect", permissions.admin, async (_, res, next) => {
   if (cloudSerial)
-    return res
-      .status(409)
-      .json({
-        error: "Detén el agente Heltec para desconectar la estación remota.",
-      });
+    return res.status(409).json({
+      error: "Detén el agente Heltec para desconectar la estación remota.",
+    });
   if (busy)
     return res.status(409).json({ error: "Operación serial en curso." });
   busy = true;
