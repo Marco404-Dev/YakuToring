@@ -63,7 +63,7 @@ El ZIP contiene `model.cbm`, `metadata.json`, `metrics.json`, `feature_schema.js
 ```powershell
 & $py ml/model_admin.py export 'rookery_bay@v1' .local/rookery-v1.zip
 & $py ml/model_admin.py import .local/rookery-v1.zip
-& $py ml/model_admin.py upch "C:\Users\USER\Downloads\yakutoring_catboost_demo.zip" --storage .local/upch-verification
+& $py ml/model_admin.py upch "yakutoring_catboost_demo.zip" --storage .local/upch-verification
 ```
 
 Se incluye el CBM **Laboratorio UPCH V1**, su manifiesto y un perfil derivado de las 18 filas originales. El paquete de origen también contiene 25 filas con entradas imputadas, 6 con OD imputado y 51 sintéticas. La métrica independiente queda vacía. El comando de auditoría verifica la composición y la predicción de ejemplo del modelo, con resultados de demostración. Se verificó el CRC del ZIP y se reprodujeron el reentrenamiento, las tres métricas internas y la predicción de ejemplo de 8.092598 mg/L con tolerancia absoluta de 1e-8. El script adjunto se leyó como evidencia y los archivos de entrenamiento y datos brutos quedan fuera de Git.

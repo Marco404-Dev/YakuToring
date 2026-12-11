@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
-import AgentRobot from "./AgentRobot.jsx";
-import "./agent.css";
+import React, { useEffect, useRef, useState } from "react";
+import { TalkButton, studioRequest, studioWrite, submitShared, useStudio, YakuFace } from "./StudioIntegration.jsx";
+import "./agent-workspace.css";
+import { stamp, useHomeHistory } from "./HomeObservatory.jsx";
 
 const examples = [
   {
@@ -44,396 +45,241 @@ const toolNames = {
   estimar_laboratorio: "Estimación con CatBoost",
 };
 
-function Icon({ name, ...props }) {
-  const paths = {
-    waves: (
-      <path d="M3 7c3-4 5 4 9 0s6 4 9 0M3 12c3-4 5 4 9 0s6 4 9 0M3 17c3-4 5 4 9 0s6 4 9 0" />
-    ),
-    drop: (
-      <path d="M12 3c-3 4-7 7-7 12a7 7 0 0 0 14 0c0-5-4-8-7-12Zm-3 12a3 3 0 0 0 3 3" />
-    ),
-    evidence: <path d="M6 4h12v17H6zM9 4V2h6v2M9 9h6M9 13h3M9 17h6" />,
-    readings: <path d="M3 12h4l3-8 4 16 3-8h4M4 3h16M4 21h16" />,
-    arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
-    refresh: <path d="M20 7V3l-3 3a8 8 0 1 0 3 9M20 7h-5" />,
-    check: <path d="m5 12 4 4L19 6" />,
-    copy: (
-      <>
-        <rect x="8" y="8" width="12" height="13" rx="2" />
-        <path d="M16 8V3H3v13h5" />
-      </>
-    ),
-  };
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      {paths[name] || paths.evidence}
-    </svg>
-  );
-}
-function AnswerText({ text }) {
-  return text
-    .split(/\n\n+/)
-    .map((paragraph, index) => (
-      <p key={index}>
-        {paragraph
-          .split(/(\*\*[^*]+\*\*)/g)
-          .map((part, i) =>
-            part.startsWith("**") && part.endsWith("**") ? (
-              <strong key={i}>{part.slice(2, -2)}</strong>
-            ) : (
-              part
-            ),
-          )}
-      </p>
-    ));
+const origins = { mic: "Micrófono", web: "Chat web", written: "Yaku", spoken: "Yaku · Voz", touch: "Nextion" };
+const clock = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", timeZone: "America/Lima" });
+const number = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
+
+function LatestReading({ reading, receiving, estimate }) {
+  const entries = [
+    ["Agua", reading?.temperature, "°C"], ["pH", reading?.ph, ""],
+    ["Conductividad", reading?.conductivity, "mS/cm"], ["Presión", reading?.pressure, "hPa"],
+  ];
+  return <section className="agent-reading" aria-label="Últimas mediciones de la boya">
+    <div className="agent-section-heading"><h3>Boya</h3><a href="#iot">Monitoreo ↗</a></div>
+    <dl>{entries.map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>
+      {Number.isFinite(value) ? number.format(value) : "—"} {Number.isFinite(value) && <small>{unit}</small>}
+    </dd></div>)}</dl>
+    <p className="agent-estimate"><strong>OD estimado · {Number.isFinite(estimate?.od_estimado_mg_l) ? number.format(estimate.od_estimado_mg_l) + " mg/L" : "Sin dato"}</strong>
+      {estimate?.at && <small>{stamp(estimate.at)} · {estimate.modelName || estimate.od_model_name || "CatBoost de la estación"}</small>}</p>
+    <p>{reading?.at ? (receiving ? "Última recepción · " : "Último dato · ") + clock.format(new Date(reading.at)) : "Sin lecturas recibidas"}</p>
+  </section>;
 }
 
-export default function AgentPanel({ api }) {
-  const [status, setStatus] = useState(null),
-    [question, setQuestion] = useState(""),
-    [result, setResult] = useState(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [checking, setChecking] = useState(true),
-    [copied, setCopied] = useState(false);
-  const checkConnection = useCallback(async () => {
-    setChecking(true);
-    setError("");
+function Actions({ message, shared, command, onError }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
     try {
-      setStatus(await api("research-agent/status"));
-    } catch (e) {
-      setStatus(null);
-      setError(e.message);
-    } finally {
-      setChecking(false);
-    }
-  }, [api]);
-  useEffect(() => {
-    checkConnection();
-  }, [checkConnection]);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2200);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  const state = busy
-    ? "thinking"
-    : checking
-      ? "connecting"
-      : status?.ready
-        ? "ready"
-        : "offline";
-  const stateLabel = {
-    ready: "Listo para explorar",
-    thinking: "Revisando tu consulta",
-    connecting: "Comprobando conexión",
-    offline: "Modelo sin conexión",
-  }[state];
-  function chooseExample(text) {
-    setQuestion(text);
-    setResult(null);
-    setError("");
-    setCopied(false);
-  }
-  async function submit(e) {
-    e.preventDefault();
-    if (busy || checking || !status?.ready || !question.trim()) return;
-    const submitted = question.trim();
-    setBusy(true);
-    setError("");
-    setResult(null);
-    setCopied(false);
-    try {
-      setResult({
-        ...(await api("research-agent/chat", { question: submitted })),
-        question: submitted,
-      });
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function copyAnswer() {
-    try {
-      await navigator.clipboard.writeText(result.answer);
+      await navigator.clipboard.writeText(message.full_text || message.text);
       setCopied(true);
     } catch {
-      setError(
-        "No se pudo copiar. Puedes seleccionar el texto de la respuesta.",
-      );
+      onError("No se pudo copiar la respuesta.");
     }
   }
-  const trace = Array.isArray(result?.trace) ? result.trace : [];
+  return <div className="agent-message-actions">
+    {shared && !message.offline && <button type="button" onClick={() => command("replay", { message: message.id })}
+      aria-label="Reproducir respuesta" title="Reproducir respuesta"><svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M6 4l10 6-10 6z" />
+      </svg></button>}
+    <button type="button" onClick={copy} aria-label={copied ? "Respuesta copiada" : "Copiar respuesta"} title="Copiar respuesta">
+      <svg viewBox="0 0 20 20" aria-hidden="true">{copied ? <path d="m4 10 4 4 8-8" /> :
+        <><rect x="7" y="7" width="9" height="9" rx="1.5" /><path d="M13 4H5a1 1 0 0 0-1 1v8" /></>}</svg>
+    </button>
+  </div>;
+}
+
+export default function AgentPanel({ api, reading, receiving, estimate, online }) {
+  const archive = useHomeHistory(api, online && !estimate, "1h");
+  const latestEstimate = estimate || archive.latest?.findLast((row) => Number.isFinite(row.od_estimado_mg_l));
+  const studio = useStudio(api);
+  const telemetry = studio.snapshot?.telemetry;
+  const shared = studio.local && studio.snapshot?.online && studio.snapshot.agent?.stage === "listo";
+  const [speak, setSpeak] = useState(() => localStorage.getItem("yakutoring-reply-voice") !== "off");
+  const [question, setQuestion] = useState("");
+  const [scientific, setScientific] = useState(false);
+  const [status, setStatus] = useState(null);
+  const [offlineMessages, setOfflineMessages] = useState([]);
+  const [trace, setTrace] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const [follow, setFollow] = useState(true);
+  const history = useRef(null);
+  const input = useRef(null);
+  const messages = [...(studio.snapshot?.events ?? []), ...offlineMessages]
+    .filter(({ kind }) => kind !== "notice").sort((a, b) => a.time - b.time);
+  const lastMessage = messages.at(-1)?.id;
+
+  useEffect(() => {
+    let active = true;
+    api("research-agent/status").then((value) => { if (active) setStatus(value); }).catch(() => {});
+    return () => { active = false; };
+  }, [api]);
+
+  useEffect(() => {
+    if (follow && history.current) history.current.scrollTop = history.current.scrollHeight;
+  }, [lastMessage, busy, follow]);
+
+  async function command(action, payload = {}) {
+    setError("");
+    try {
+      const signal = AbortSignal.timeout(12000);
+      const { id } = await studioWrite("control", { action, ...payload }, signal);
+      if (action !== "clear") return true;
+      for (let i = 0; i < 20; i++) {
+        const result = await studioRequest("/studio-local/api/result/" + id, signal);
+        if (result?.error) throw new Error(result.error);
+        if (result?.confirmed) return true;
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      }
+      setError("Yaku aún no confirmó la nueva conversación.");
+      return false;
+    } catch (exception) {
+      setError(exception.message);
+      return false;
+    }
+  }
+
+  async function newChat() {
+    if (shared && !await command("clear")) return;
+    setOfflineMessages([]);
+    setQuestion("");
+    setTrace([]);
+    setError("");
+    setFollow(true);
+    input.current?.focus();
+  }
+
+
+
+  async function stopVoice() {
+    try {
+      await studioWrite("cancel", { id: telemetry.voice_cancel_id }, AbortSignal.timeout(5000));
+    } catch {
+      setError("No se pudo detener el audio de la laptop.");
+    }
+  }
+
+  async function submit(event, preset) {
+    event.preventDefault();
+    const text = (preset || question).trim();
+    if (!text || busy || (!shared && !status?.ready)) return;
+    setBusy(true);
+    setQuestion("");
+    setError("");
+    setTrace([]);
+    setFollow(true);
+    try {
+      if (shared) {
+        const reply = await submitShared(text, speak, preset ? false : scientific, AbortSignal.timeout(100000));
+        setTrace(reply.trace ?? []);
+      } else {
+        const stamp = Date.now() / 1000;
+        setOfflineMessages((previous) => [...previous, { id: crypto.randomUUID(), kind: "web", text, time: stamp, offline: true }]);
+        const reply = await api("research-agent/chat", { question: text });
+        setOfflineMessages((previous) => [...previous, {
+          id: crypto.randomUUID(), kind: "written", text: reply.answer, time: Date.now() / 1000, offline: true,
+        }]);
+        setTrace(reply.trace ?? []);
+      }
+    } catch (exception) {
+      setError(exception.message);
+      if (!preset) setQuestion(text);
+    } finally {
+      setBusy(false);
+      input.current?.focus();
+    }
+  }
+
+  const label = shared ? (telemetry?.song ? "Música · " + telemetry.song : telemetry?.chat_stage || telemetry?.session || "En reposo")
+    : studio.snapshot?.online ? "Studio conectado · conversación física sin confirmar" : studio.local ? "Studio sin confirmación" : "Consulta científica web";
+  const services = [
+    ["Asistente web", status?.ready ? "Disponible" : status ? "No disponible" : "Sin confirmar"],
+    ["Reconocimiento de voz", shared ? "Agente listo" : "Sin confirmar"],
+    ["Yaku Studio", studio.snapshot?.online ? "En línea" : studio.snapshot ? "Sin respuesta" : "Sin confirmar"],
+    ["Nextion", studio.snapshot?.online && telemetry?.nextion_confirmed === true ? "Confirmada" : "Sin confirmar"],
+  ];
   return (
-    <section
-      className={`yaku-agent yaku-agent--${state}`}
-      aria-label="Agente local de YakuToring"
-    >
-      <header className="yaku-agent__hero">
-        <div className="yaku-agent__welcome">
-          <span className="yaku-agent__eyebrow">
-            <span /> TU ASISTENTE DE INVESTIGACIÓN
-          </span>
-          <h2>
-            Conversemos
-            <br />
-            sobre el agua<span>.</span>
-          </h2>
-          <p>
-            Explora tus lecturas, entiende el oxígeno y conecta los datos con la
-            física.
-          </p>
-          <div className="yaku-agent__presence" role="status">
-            <i />
-            <span>{stateLabel}</span>
-            <span>·</span>
-            <span>IA local</span>
+    <div className="agent-workbench">
+      <aside className="agent-device" aria-label="Controles de Yaku">
+        <div className="agent-device-head"><strong>Yaku</strong><span data-connected={studio.snapshot?.online === true}><i />{studio.snapshot?.online ? "Studio en línea" : "Studio sin confirmar"}</span></div>
+        <div className="agent-face"><YakuFace studio={studio} /></div>
+        <p className="agent-device-status" aria-live="polite">{label}</p>
+        <div className="agent-device-actions"><TalkButton studio={studio} compact /></div>
+        {studio.local && <div className="agent-audio-settings">
+            <div className="agent-device-options">
+              <label className="agent-checkbox"><input type="checkbox" checked={speak} onChange={(event) => {
+                setSpeak(event.target.checked);
+                localStorage.setItem("yakutoring-reply-voice", event.target.checked ? "on" : "off");
+              }} /> Leer respuestas del chat</label>
+            </div>
+        </div>}
+        <dl className="agent-service-grid">{services.map(([name, state]) => <div key={name}><dt>{name}</dt><dd>{state}</dd></div>)}</dl>
+        <LatestReading reading={reading} receiving={receiving} estimate={latestEstimate} />
+
+      </aside>
+      <section className="agent-conversation" aria-label="Conversación compartida">
+        <header className="agent-chat-head"><div><h1>Agente Yaku</h1><p>{shared ? "Conversación compartida" : "Consulta científica web"}</p></div>
+          <button type="button" onClick={newChat} disabled={busy}>＋ Nueva conversación</button>
+        </header>
+        <div ref={history} className="agent-message-list" role="log" onScroll={({ currentTarget }) =>
+          setFollow(currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight < 56)}>
+          {!messages.length && <div className="agent-empty">
+            <span aria-hidden="true">≈</span><h2>¿Qué quieres consultar?</h2>
+            <div>{[
+              ["Oxígeno disuelto", "¿Cuál es el último OD estimado y de qué fecha es?"],
+              ["Modelos de OD", "¿Qué modelos de OD están disponibles y cómo se evaluaron?"],
+              ["Estado ambiental", "Resume el estado de la boya y las últimas mediciones disponibles. Indica si son históricas."],
+            ].map(([name, prompt]) => <button type="button" key={name}
+              onClick={() => { setQuestion(prompt); setScientific(true); input.current?.focus(); }}>{name}</button>)}</div>
+          </div>}
+          {messages.map((message) => {
+            const reply = ["spoken", "written"].includes(message.kind);
+            return <article className="agent-message" data-author={reply ? "yaku" : "user"} key={message.id}>
+              <div className="agent-message-meta"><span>{origins[message.kind] || "Yaku"}</span><time>{clock.format(message.time * 1000)}</time></div>
+              <div className="agent-bubble">{message.text}</div>
+              {message.full_text && <details><summary>Respuesta completa</summary><p>{message.full_text}</p></details>}
+              {reply && <Actions message={message} shared={shared} command={command} onError={setError} />}
+            </article>;
+          })}
+          {busy && <p className="agent-processing" role="status">Yaku está procesando la consulta…</p>}
+        </div>
+        <div className="agent-composer">
+          {!follow && <button type="button" className="agent-jump" onClick={() => setFollow(true)}>Ir al último mensaje ↓</button>}
+          {error && <p className="agent-error" role="alert">{error}</p>}
+          <form onSubmit={submit}><label className="sr-only" htmlFor="agent-question">Escribe tu pregunta</label>
+            <textarea id="agent-question" ref={input} value={question} maxLength={shared ? 1000 : 3000} rows={2}
+              placeholder="Pregunta sobre la boya o el agua…" onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.currentTarget.form.requestSubmit();
+                }
+              }} />
+            <div className="agent-composer-actions"><TalkButton studio={studio} />
+              {telemetry?.voice_cancel_id && <button type="button" onClick={stopVoice}>Detener voz de laptop</button>}
+              <button className="agent-send" type="submit" disabled={busy || !question.trim() || (!shared && !status?.ready)}>Enviar ↑</button></div>
+          </form>
+          <div className="agent-secondary">
+            <details><summary>Herramientas científicas</summary>
+              <div className="agent-tool-menu">
+                {shared && <label className="agent-checkbox"><input type="checkbox" checked={scientific} onChange={(event) => setScientific(event.target.checked)} /> Consulta científica</label>}
+                {shared && <button type="button" disabled={busy} onClick={(event) => submit(event, "¿Cómo está la boya?")}>Estado de la boya</button>}
+                {shared && <button type="button" disabled={busy} onClick={(event) => submit(event, "¿Cambió el pH en la última hora?")}>pH en la última hora</button>}
+                <a href="#anomalias">Ver alertas de la boya ↗</a>
+                <p>Modelo local · {status?.model || "Sin confirmación"}.</p>
+                <p>Para calcular equilibrio, indica temperatura, presión y salinidad.</p>
+                {examples.map(({ title, question: sample }) => <button key={title} type="button" onClick={() => {
+                  setQuestion(sample); setScientific(true); input.current?.focus();
+                }}>{title}</button>)}
+                {trace.length > 0 && <details><summary>Resultados verificados ({trace.length})</summary>
+                  {trace.map((item, index) => <details key={index}><summary>{toolNames[item.tool] || item.tool}</summary><pre>{JSON.stringify(item.result, null, 2)}</pre></details>)}
+                </details>}
+              </div>
+            </details>
+            <span>Enter para enviar · Mayús + Enter para nueva línea</span>
           </div>
         </div>
-        <div className="yaku-agent__scene">
-          <div className="yaku-agent__halo" />
-          <span className="yaku-agent__orbit-label">DATOS + FÍSICA</span>
-          <AgentRobot state={state} />
-          <span className="yaku-agent__scene-note">
-            Un aliado para tu investigación
-          </span>
-        </div>
-      </header>
-      <div className="yaku-agent__layout">
-        <div className="yaku-agent__main">
-          <section
-            className="yaku-agent__starters"
-            aria-labelledby="agent-start-title"
-          >
-            <div className="yaku-agent__section-title">
-              <h3 id="agent-start-title">Una idea para empezar</h3>
-              <span>Elige, revisa y pregunta</span>
-            </div>
-            <div className="yaku-agent__example-grid">
-              {examples.map((example) => (
-                <button
-                  className="yaku-agent__example"
-                  type="button"
-                  key={example.title}
-                  disabled={busy}
-                  onClick={() => chooseExample(example.question)}
-                >
-                  <span
-                    className={`yaku-agent__example-icon yaku-agent__example-icon--${example.icon}`}
-                  >
-                    <Icon name={example.icon} />
-                  </span>
-                  <span className="yaku-agent__example-copy">
-                    <strong>{example.title}</strong>
-                    <small>{example.hint}</small>
-                    <em>{example.tag}</em>
-                  </span>
-                  <Icon name="arrow" className="yaku-agent__example-arrow" />
-                </button>
-              ))}
-            </div>
-          </section>
-          <form
-            className="yaku-agent__composer"
-            onSubmit={submit}
-            aria-busy={busy}
-          >
-            <label htmlFor="agent-question">
-              <Icon name="waves" /> ¿Qué quieres explorar?
-            </label>
-            <textarea
-              id="agent-question"
-              required
-              maxLength={3000}
-              rows={4}
-              disabled={busy}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Por ejemplo: ¿qué cambia en el equilibrio del oxígeno si aumenta la temperatura?"
-              aria-describedby="agent-question-help"
-            />
-            <div className="yaku-agent__composer-bottom">
-              <small id="agent-question-help">
-                Cada consulta comienza de nuevo.
-                <span>{question.length} / 3000</span>
-              </small>
-              <button
-                className="yaku-agent__send"
-                disabled={
-                  busy || checking || !status?.ready || !question.trim()
-                }
-              >
-                {busy ? (
-                  <>
-                    <span className="yaku-agent__spinner" /> Consultando…
-                  </>
-                ) : (
-                  <>
-                    Consultar agente <Icon name="arrow" />
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-          {error && (
-            <div className="yaku-agent__error" role="alert">
-              <strong>No se pudo completar la acción.</strong>
-              <p>{error}</p>
-            </div>
-          )}
-          {busy && (
-            <div className="yaku-agent__thinking" role="status">
-              <AgentRobot state="thinking" compact />
-              <div>
-                <strong>Estoy revisando tu pregunta</strong>
-                <p>El modelo local puede tardar unos segundos.</p>
-              </div>
-              <span className="yaku-agent__dots">
-                <i />
-                <i />
-                <i />
-              </span>
-            </div>
-          )}
-          {result && (
-            <section
-              className="yaku-agent__answer"
-              aria-live="polite"
-              aria-labelledby="agent-answer-title"
-            >
-              <div className="yaku-agent__answer-heading">
-                <span className="yaku-agent__avatar">
-                  <AgentRobot compact state="ready" />
-                </span>
-                <div>
-                  <h3 id="agent-answer-title">Respuesta del agente</h3>
-                  <span>
-                    {result.answerSource === "tool_results"
-                      ? "Resultados calculados con herramientas"
-                      : "Explicación generada por IA"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="yaku-agent__copy"
-                  onClick={copyAnswer}
-                  aria-label={copied ? "Respuesta copiada" : "Copiar respuesta"}
-                >
-                  <Icon name={copied ? "check" : "copy"} />
-                  <span>{copied ? "Copiado" : "Copiar"}</span>
-                </button>
-              </div>
-              <details className="yaku-agent__question">
-                <summary>Tu pregunta</summary>
-                <p>{result.question}</p>
-              </details>
-              {result.complete === false && (
-                <p className="yaku-agent__partial" role="status">
-                  Respuesta parcial. Revisa los avisos y las herramientas que no
-                  se completaron.
-                </p>
-              )}
-              <div className="yaku-agent__answer-text">
-                <AnswerText text={result.answer} />
-              </div>
-              <p className="yaku-agent__notice">{result.notice}</p>
-              <details className="yaku-agent__trace">
-                <summary>
-                  <Icon name="evidence" /> Herramientas y resultados
-                  verificables <span>{trace.length}</span>
-                </summary>
-                <div className="yaku-agent__tool-list">
-                  {trace.map((item, index) => (
-                    <div key={index}>
-                      <span className={item.result?.error ? "is-error" : ""} />
-                      <strong>
-                        {toolNames[item.tool] || "Solicitud de herramienta"}
-                      </strong>
-                      <small>
-                        {item.result?.error
-                          ? "Revisar"
-                          : "Resultado disponible"}
-                      </small>
-                    </div>
-                  ))}
-                </div>
-                <pre>{JSON.stringify(trace, null, 2)}</pre>
-              </details>
-            </section>
-          )}
-        </div>
-        <aside
-          className="yaku-agent__aside"
-          aria-label="Conexión y orientación del agente"
-        >
-          <section className="yaku-agent__connection">
-            <div className="yaku-agent__section-title">
-              <h3>En tu equipo</h3>
-              <span className={`yaku-agent__connection-dot is-${state}`} />
-            </div>
-            <strong>
-              Tu curiosidad. <br />
-              Tus herramientas.
-            </strong>
-            <p>
-              El agente consulta el registro y utiliza los cálculos del proyecto
-              para ayudarte a investigar.
-            </p>
-            <div className="yaku-agent__model">
-              <span>MODELO LOCAL</span>
-              <b>{status?.model || "Comprobando modelo…"}</b>
-              <small>
-                {checking
-                  ? "Comprobando disponibilidad…"
-                  : status?.message || "Comprueba la conexión con Ollama."}
-              </small>
-            </div>
-            <button
-              type="button"
-              className="yaku-agent__reconnect"
-              disabled={busy || checking}
-              onClick={checkConnection}
-            >
-              <Icon name="refresh" /> Comprobar conexión
-            </button>
-          </section>
-          <section className="yaku-agent__guide">
-            <span className="yaku-agent__guide-icon">
-              <Icon name="drop" />
-            </span>
-            <h3>Una pregunta, con contexto</h3>
-            <p>
-              Para estimar OD, indica temperatura, pH, conductividad y presión.
-            </p>
-            <p>
-              Para equilibrio, añade salinidad explícita y aclara si es una
-              simulación.
-            </p>
-            <div>
-              <Icon name="check" />
-              <span>Si falta un dato, el agente te lo pedirá.</span>
-            </div>
-          </section>
-        </aside>
-      </div>
-      <footer className="yaku-agent__footer">
-        <Icon name="evidence" />
-        <p>
-          Apoyo experimental para investigar. Las respuestas no diagnostican la
-          salud del manglar. El agente no entrena, modifica registros ni envía
-          WhatsApp.
-        </p>
-      </footer>
-    </section>
+      </section>
+    </div>
   );
 }

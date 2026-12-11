@@ -30,3 +30,11 @@ docs/YakuToring_Integracion_Fisica_Ecologica_y_Presentacion.pdf
 docs/guia_presentacion_contenido.json
 scripts/actualizar-guia-pdf.py
 docs/antecedentes/QUE_INTEGRAR_EN_YAKUTORING_revision2.txt
+
+.yaku/
+.voice-models/
+backups/
+*.HMI
+*.tft
+*.zi
+.env.whatsapp-update.tmp

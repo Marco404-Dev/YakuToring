@@ -4,7 +4,6 @@ import {
   describe,
   environmentalStability,
   numeric,
-  oxygenSaturation,
   projectReference,
   reviewReadings,
 } from "./environment.js";
@@ -13,7 +12,7 @@ import { Boxplot, Histogram } from "./Distribution.jsx";
 import { Guidance, Info, Status } from "./Guidance.jsx";
 import { interpretReading } from "./interpretation.js";
 import "./workspace.css";
-import { EquilibriumComparison } from "./ResearchPanels.jsx";
+
 
 export const modules = [
   [
@@ -22,6 +21,12 @@ export const modules = [
     "M2 2h7v7H2z M11 2h7v7h-7z M2 11h7v7H2z M11 11h7v7h-7z",
   ],
   ["iot", "Monitoreo", "M1 11h4l3-7 4 13 3-6h4"],
+  ["lora", "Red LoRa", "M2 7q8-7 16 0M5 10q5-5 10 0M8 13q2-2 4 0m-2 4h.01"],
+  ["evolucion", "Evolución temporal"],
+  ["lora-rendimiento", "Rendimiento del enlace"],
+  ["lora-alcance", "Pruebas experimentales de alcance"],
+  ["fisica", "Modelo físico"],
+  ["comparacion", "Comparación de modelos"],
   ["anomalias", "Alertas", "M10 2 19 18H1z M10 7v5 M10 14v1"],
   [
     "oxigeno",
@@ -46,6 +51,7 @@ export const modules = [
   ["entrenamiento", "Adaptación ambiental", "M10 2v16M3 8h14M5 15l3-3 4 3 4-4"],
   ["modelos", "Modelos predictivos", "M2 16 7 8l5 4 6-9M2 4v12h16"],
   ["agente", "Agente IA", "M10 1v3 M3 4h14v12H3z M6 8h1 M13 8h1 M7 12h6"],
+  ["studio", "Yaku Studio", "M3 4h14v10H3z M8 17h4 M10 14v3"],
   ["transferencias", "Importación y exportación"],
   ["whatsapp", "Notificaciones WhatsApp"],
   ["dispositivo", "Dispositivo y sensores", "M3 3h14v11H3z M6 18h8 M10 14v4"],
@@ -61,56 +67,66 @@ export const route = () => {
   return modules.some(([key]) => key === id) ? id : "resumen";
 };
 
-const sections = [
-  ["resumen", "Inicio", ["resumen"]],
-  ["iot", "Monitoreo", ["iot", "dispositivo"]],
-  [
-    "modelos",
-    "Modelos",
-    ["modelos", "oxigeno", "clustering", "fisicoquimica", "validacion"],
-  ],
-  ["agente", "Agente IA", ["agente"]],
-  [
-    "entrenamiento",
-    "Adaptación ambiental",
-    ["entrenamiento", "sesiones", "campanas"],
-  ],
-  ["historial", "Historial", ["historial", "datasets", "transferencias"]],
-  ["anomalias", "Alertas", ["anomalias", "whatsapp"]],
-  ["configuracion", "Configuración", ["configuracion"]],
+const primary = [
+  ["resumen", "Inicio", [["resumen", "Resumen"]]],
+  ["iot", "Monitoreo", [
+    ["iot", "Tiempo real"],
+    ["evolucion", "Evolución temporal"],
+    ["historial", "Historial", ["sesiones", "datasets", "transferencias"]],
+  ]],
+  ["modelos", "Análisis de OD", [
+    ["fisica", "Modelo físico"],
+    ["modelos", "Machine Learning", ["oxigeno", "comparacion"]],
+    ["entrenamiento", "Adaptación ambiental", ["clustering", "fisicoquimica", "campanas"]],
+    ["validacion", "Validación científica"],
+  ]],
+  ["lora", "Red LoRa", [
+    ["lora", "Telemetría", ["lora-rendimiento"]],
+    ["lora-alcance", "Pruebas de alcance"],
+  ]],
+  ["agente", "Agente Yaku", [["agente", "Conversación"], ["studio", "Yaku Studio"]]],
 ];
 
+const utilities = [
+  ["anomalias", "Alertas", [["anomalias", "Eventos y anomalías"], ["whatsapp", "Notificaciones WhatsApp"]]],
+  ["configuracion", "Configuración", [["configuracion", "Preferencias y servicios"], ["dispositivo", "Dispositivos"]]],
+];
+const groups = [...primary, ...utilities];
+const includesPage = ([id, , children = []], page) => id === page || children.includes(page);
+const groupFor = (page) => groups.find(([, , tabs]) => tabs.some((tab) => includesPage(tab, page)));
+
+const detailLabels = {
+  historial: "Registros",
+  sesiones: "Sesiones",
+  datasets: "Datasets",
+  transferencias: "Importar y exportar",
+  modelos: "Modelos y comparación",
+  oxigeno: "Estimar OD",
+  entrenamiento: "Campañas de adaptación",
+  clustering: "Perfiles de ecosistemas",
+  fisicoquimica: "Caracterización",
+  campanas: "Campañas experimentales",
+};
+
 export function SectionNav({ page }) {
-  const section = sections.find(([, , routes]) => routes.includes(page));
-  if (!section || section[2].length < 2 || section[0] === "iot") return null;
-  const names = {
-    modelos: "Catálogo",
-    oxigeno: "Oxígeno",
-    clustering: "Perfiles",
-    fisicoquimica: "Física del agua",
-    validacion: "Validación",
-    datasets: "Datasets",
-    anomalias: "Eventos y anomalías",
-    entrenamiento: "Entrenamiento personalizado",
-  };
-  return (
-    <nav aria-label={section[1]} className="section-tabs">
-      {section[2].map((id) => (
-        <a
-          key={id}
-          href={`#${id}`}
-          aria-current={id === page ? "page" : undefined}
-        >
-          {names[id] || modules.find(([key]) => key === id)?.[1]}
-        </a>
+  const group = groupFor(page);
+  if (!group || group[2].length < 2) return null;
+  const [, label, tabs] = group;
+  const active = tabs.find((tab) => includesPage(tab, page));
+  const detailRoutes = active?.[2];
+  return <div className="workspace-section-navigation">
+    <nav aria-label={label} className="section-tabs">
+      {tabs.map(([id, name, children = []]) => (
+        <a key={id} href={`#${id}`} aria-current={id === page ? "page" : children.includes(page) ? "location" : undefined}>{name}</a>
       ))}
     </nav>
-  );
+    {detailRoutes && active[0] !== "lora" && <nav className="section-details" aria-label={`Vistas de ${active[1]}`}>
+      {[active[0], ...detailRoutes].filter((id) => id !== "transferencias" && id !== "comparacion").map((id) => <a key={id} href={`#${id}`} aria-current={id === page || (id === "modelos" && page === "comparacion") || (id === "datasets" && page === "transferencias") ? "page" : undefined}>{detailLabels[id]}</a>)}
+    </nav>}
+  </div>;
 }
 
-export const sectionName = (page) =>
-  sections.find(([, , routes]) => routes.includes(page))?.[1] ||
-  "Configuración";
+export const sectionName = (page) => groupFor(page)?.[1] || "YakuToring";
 
 export function Sidebar({ page, onLogout }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -137,19 +153,19 @@ export function Sidebar({ page, onLogout }) {
         </button>
       </div>
       <nav aria-label="Módulos">
-        {sections.map(([id, name, routes]) => (
+        {primary.map(([id, name, tabs]) => (
           <a
             key={id}
             href={`#${id}`}
             title={name}
             aria-label={name}
-            aria-current={routes.includes(page) ? "page" : undefined}
+            aria-current={tabs.some((tab) => includesPage(tab, page)) ? "page" : undefined}
           >
             <svg aria-hidden="true" viewBox="0 0 20 20">
               <path
                 d={
                   modules.find(
-                    ([key]) => key === (id === "historial" ? "datasets" : id),
+                    ([key]) => key === id,
                   )?.[2]
                 }
               />
@@ -819,27 +835,9 @@ export function Clustering({ reference, technical, environment }) {
   );
 }
 
-export function Physicochemical({ rows, last, threshold, technical }) {
-  const [inputs, setInputs] = useState({
-    temperature: "",
-    pressure: "",
-    salinity: "",
-    oxygen: "",
-  });
+export function Physicochemical({ rows, threshold, technical }) {
   const [method, setMethod] = useState("pearson");
   const [distribution, setDistribution] = useState("temperature");
-  const parsed = (key) => (inputs[key].trim() ? Number(inputs[key]) : null);
-  const temperature = parsed("temperature"),
-    pressure = parsed("pressure"),
-    salinity = parsed("salinity") ?? 0,
-    oxygen = parsed("oxygen");
-  const result = oxygenSaturation(temperature, pressure, salinity);
-  const curve = Array.from({ length: 41 }, (_, t) => ({
-    id: t,
-    saturation: oxygenSaturation(t, pressure, salinity),
-  }));
-  const points = curve.filter((point) => numeric(point.saturation));
-  const limits = describe(points.map((point) => point.saturation));
   const stability = environmentalStability(rows, sensors, threshold);
   const prior = stability
     ? environmentalStability(
@@ -866,140 +864,8 @@ export function Physicochemical({ rows, last, threshold, technical }) {
   const strongest = associations[0];
   return (
     <>
-      <EquilibriumComparison />
-      <section className="panel workspace-section">
-        <div className="section-title">
-          <div>
-            <h2>Saturación teórica de oxígeno</h2>
-            <p>Equilibrio con la atmósfera · Benson–Krause</p>
-          </div>
-          <button
-            disabled={!numeric(last?.temperature) || !numeric(last?.pressure)}
-            onClick={() =>
-              setInputs({
-                ...inputs,
-                temperature: String(last.temperature),
-                pressure: String(last.pressure),
-              })
-            }
-          >
-            Usar última lectura
-          </button>
-        </div>
-        <div className="field-grid">
-          {Object.entries({
-            temperature: "Temperatura (°C)",
-            pressure: "Presión local (hPa)",
-            salinity: "Salinidad validada (g/kg)",
-            oxygen: "OD medido por sonda (mg/L)",
-          }).map(([key, label]) => (
-            <label key={key}>
-              {label}
-              <input
-                type="number"
-                step="any"
-                value={inputs[key]}
-                onChange={(e) =>
-                  setInputs({ ...inputs, [key]: e.target.value })
-                }
-              />
-            </label>
-          ))}
-        </div>
-        <div className="reading-results">
-          <div>
-            <small>Teórico · referencia física</small>
-            <strong>{format(result)} mg/L</strong>
-          </div>
-          <div>
-            <small>Último OD IoT · estimado</small>
-            <strong>{format(last?.od_estimado_mg_l)} mg/L</strong>
-          </div>
-          <div>
-            <small>OD de sonda · ingresado</small>
-            <strong>{format(oxygen >= 0 ? oxygen : null)} mg/L</strong>
-          </div>
-          <div>
-            <small>Saturación de la lectura de sonda</small>
-            <strong>
-              {format(
-                result && numeric(oxygen) && oxygen >= 0
-                  ? (100 * oxygen) / result
-                  : null,
-              )}{" "}
-              %
-            </strong>
-          </div>
-          <div>
-            <small>Déficit frente a OD de sonda · observado</small>
-            <strong>
-              {format(
-                result !== null && numeric(oxygen) && oxygen >= 0
-                  ? result - oxygen
-                  : null,
-              )}{" "}
-              mg/L
-            </strong>
-          </div>
-        </div>
-        <p>
-          {inputs.salinity === ""
-            ? "Referencia de agua dulce. Introduce salinidad validada para aplicar su corrección."
-            : "La curva utiliza la salinidad ingresada."}{" "}
-          Puede existir sobresaturación. El déficit no es DBO ni identifica una
-          causa concreta; el porcentaje de saturación no es confianza del
-          modelo.
-        </p>
-        {result !== null && (
-          <p>
-            {numeric(oxygen) && oxygen >= 0
-              ? `La lectura de sonda equivale al ${format((100 * oxygen) / result, 1)} % del equilibrio calculado para estas condiciones.`
-              : `A ${temperature} °C y ${pressure} hPa, el equilibrio con el aire corresponde a ${format(result)} mg/L. Introduce una lectura de sonda para compararla.`}{" "}
-            La curva muestra el efecto de la temperatura con la presión y la
-            salinidad seleccionadas.
-          </p>
-        )}
-        <Info term="Saturación de oxígeno" />
-        {result === null && (
-          <p>Rango de cálculo: 0–40 °C, 507–1114 hPa y 0–40 g/kg.</p>
-        )}
-        {limits && (
-          <svg
-            className="pca-plot"
-            viewBox="0 0 690 210"
-            role="img"
-            aria-label="Curva de solubilidad de oxígeno entre cero y cuarenta grados"
-          >
-            <path d="M48 15V174H660" fill="none" stroke="currentColor" />
-            <polyline
-              fill="none"
-              stroke="#0d9488"
-              strokeWidth="3"
-              points={points
-                .map(
-                  (point) =>
-                    `${48 + point.id * 15},${164 - ((point.saturation - limits.min) / (limits.max - limits.min)) * 137}`,
-                )
-                .join(" ")}
-            />
-            <text x="52" y="19">
-              {format(limits.max)} mg/L
-            </text>
-            <text x="52" y="159">
-              {format(limits.min)} mg/L
-            </text>
-            <text x="48" y="196">
-              0 °C
-            </text>
-            <text x="610" y="196">
-              40 °C
-            </text>
-          </svg>
-        )}
-        <a href="https://www.usgs.gov/tools/dotables">
-          Metodología USGS DOTABLES
-        </a>
-      </section>
+      <p><a href="#fisica">Consultar el escenario de equilibrio Benson–Krause</a></p>
+
       <section className="panel workspace-section">
         <h2>Estadística de la sesión IoT</h2>
         <Statistics rows={rows} />

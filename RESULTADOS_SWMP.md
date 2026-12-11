@@ -43,12 +43,12 @@ La sonda externa proporciona la medición física de OD. YakuToring calcula una 
 Descarga un export horizontal de agua y meteorología por reserva desde DGES. Incluye `Temp`, `pH`, `SpCond`, `DO_mgl`, `Sal`, `Depth`, `BP`, los flags respectivos y `sampling_stations.csv`. Los informes de limpieza guardan el SHA-256 con el cual contrastar los ZIP. [Descargas NOAA NERRS CDMO](https://www.nerrsdata.org/data/get/landing.cfm).
 
 ```powershell
-cd C:\Users\USER\Documents\ChatGPT\Manglar\yakutoring-app
+cd yakutoring-app
 npm.cmd ci
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1
 $py = ".\.venv-ml\Scripts\python.exe"
 & $py -m pip install "matplotlib>=3.9,<4"
-& $py ml/swmp_ecosystems.py --rookery "C:\Users\USER\Downloads\Rookery Bay, Florida.zip" --jobos "C:\Users\USER\Downloads\jobos_bay_puerto Rico.zip" --reports .local/reports/swmp
+& $py ml/swmp_ecosystems.py --rookery "Rookery Bay, Florida.zip" --jobos "jobos_bay_puerto Rico.zip" --reports .local/reports/swmp
 & $py ml/model_admin.py list
 npm.cmd run auth:setup
 npm.cmd run build

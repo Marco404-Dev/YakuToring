@@ -1,0 +1,74 @@
+.od-model-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.od-model-roles > div { padding: 9px 12px; border-inline-end: 1px solid var(--line); }
+.od-model-roles > div:last-child { border: 0; }
+.od-model-roles dt { color: var(--muted); font-size: 12px; }
+.od-model-roles dd { margin: 0; font-weight: 650; }
+.scientific-catalog { margin: 9px 0; }
+.laboratory-comparison .laboratory-plots {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(12px, 4vw, 40px);
+  align-items: center;
+  margin-top: 18px;
+}
+.laboratory-comparison .laboratory-plots figure { margin: 0; max-width: none; min-width: 0; }
+.laboratory-comparison .laboratory-plots svg { display: block; width: min(100%, 480px); margin-inline: auto; }
+.laboratory-residuals { display: grid; gap: 7px; }
+.laboratory-bin { display: grid; grid-template-columns: minmax(80px, .44fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.laboratory-bar { min-height: 16px; display: flex; gap: 5px; align-items: center; color: var(--ink); }
+.laboratory-bar > span { height: 6px; border-radius: 2px; }
+.laboratory-bar > b { font-size: 11px; }
+.laboratory-key { display: flex; gap: 6px 16px; flex-wrap: wrap; }
+.laboratory-key span { display: inline-flex; align-items: center; gap: 5px; }
+.laboratory-key i { width: 9px; height: 9px; border-radius: 50%; }
+.radio-telemetry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 12px 20px;
+  margin-top: 8px;
+}
+.radio-telemetry > :not(.radio-path):not(.home-radio-indicators) { grid-column: 1/-1; }
+.home-radio-page .radio-telemetry .home-radio-indicators { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-radio-page .radio-telemetry .home-radio-indicators > div:nth-child(n+4) { border-top: 1px solid var(--line); }
+.radio-field-tests form { border-block: 1px solid var(--line); padding-block: 8px; }
+.workspace-main .home-executive #home-od { font-family: Georgia, serif; font-size: clamp(22px, 3vw, 32px); }
+.workspace-main .home-executive .observatory-station dl { margin-top: 3px; }
+.workspace-main .home-executive .observatory-station dl > div { padding-inline: 8px; }
+.agent-service-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  gap: 5px 8px;
+  padding-block: 5px;
+  border-block: 1px solid var(--yaku-line);
+  font-size: 11px;
+}
+.agent-service-grid dt, .agent-estimate small { color: var(--yaku-muted); }
+.agent-service-grid dd { margin: 0; font-weight: 650; }
+.agent-estimate small { display: block; }
+@media (max-width: 700px) {
+  .laboratory-comparison .laboratory-plots, .radio-telemetry, .od-model-roles { grid-template-columns: minmax(0, 1fr); }
+  .od-model-roles > div { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .agent-device .agent-service-grid { grid-column: 1/-1; grid-row: 5; padding-block: 2px; gap: 2px 5px; }
+  .agent-device .agent-reading { grid-row: 6; }
+  .agent-device .agent-reading .agent-estimate { display: block; }
+  .agent-device .agent-reading .agent-estimate small { font-size: 10px; }
+  .workspace-shell[data-page="agente"] .agent-device { max-height: min(34dvh, 245px); }
+}
+.laboratory-comparison > .table-scroll :is(th, td) { padding: 7px 9px; font-size: 12px; }
+@media (min-width: 1100px) {
+  .laboratory-comparison {
+    display: grid;
+    grid-template-columns: minmax(270px, .84fr) minmax(0, 1.3fr);
+    column-gap: 20px;
+    align-items: start;
+  }
+  .laboratory-comparison > :not(.table-scroll):not(.laboratory-plots) { grid-column: 1/-1; }
+  .laboratory-comparison .laboratory-plots { margin-top: 0; gap: 10px; }
+  .laboratory-comparison .laboratory-plots figcaption { min-height: 2.4em; }
+}

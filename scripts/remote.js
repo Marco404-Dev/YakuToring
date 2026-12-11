@@ -39,13 +39,22 @@ async function run(file, args) {
     );
   });
 }
-await run(process.execPath, ["scripts/setup-auth.js"]);
-await run(process.execPath, ["node_modules/vite/bin/vite.js", "build"]);
-const port = Number(process.env.PORT || 3001);
+const attach = process.argv[2] === "--attach";
+const port = Number(attach ? process.argv[3] : process.env.PORT || 3001);
+if (!Number.isInteger(port) || port < 1 || port > 65535)
+  throw new Error("Indica el puerto local con --attach PUERTO.");
+if (attach) {
+  const health = await fetch(`http://127.0.0.1:${port}/healthz`);
+  if (health.headers.get("x-yakutoring-installation") !== "matew-local-20261209")
+    throw new Error("El puerto no pertenece a la instalación integrada de YakuToring.");
+} else {
+  await run(process.execPath, ["scripts/setup-auth.js"]);
+  await run(process.execPath, ["node_modules/vite/bin/vite.js", "build"]);
+}
 const executable = fs.existsSync(path.join(root, "tools", "cloudflared.exe"))
   ? path.join(root, "tools", "cloudflared.exe")
   : "cloudflared";
-const server = spawn(process.execPath, ["server/index.js"], {
+const server = attach ? null : spawn(process.execPath, ["server/index.js"], {
   stdio: "inherit",
   windowsHide: true,
 });
@@ -64,17 +73,17 @@ function stop(code = 0) {
   stopping = true;
   clearInterval(stopWatcher);
   if (cloud) cloud.kill();
-  server.kill();
+  server?.kill();
   if (fs.existsSync(remoteFile)) fs.unlinkSync(remoteFile);
   process.exitCode = code;
 }
 process.on("SIGINT", () => stop());
 process.on("SIGTERM", () => stop());
-server.once("error", () => {
+server?.once("error", () => {
   console.error("No se pudo iniciar Node.js.");
   stop(1);
 });
-server.once("exit", () => stop(ready ? 0 : 1));
+server?.once("exit", () => stop(ready ? 0 : 1));
 for (let i = 0; i < 40; i++) {
   if (stopping) break;
   try {

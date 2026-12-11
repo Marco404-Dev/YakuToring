@@ -3,7 +3,19 @@ import csv
 import hashlib
 import io
 import json
+import math
+import re
 from datetime import datetime, timezone
+
+UNIT_PATTERN = re.compile(r"(?:mg[ _/]?l|(?:µs|us|ms)[ _/]?cm|hpa|°c|deg[ _]?c|temperature_c|^ph$)", re.I)
+
+def finite_number(cell):
+    if cell.strip().casefold() in {"", "na", "n/a", "null", "nan", "—"}:
+        return True
+    try:
+        return math.isfinite(float(cell))
+    except ValueError:
+        return False
 
 ORIGINS = {"Laboratorio", "Campo Perú", "Dispositivo IoT"}
 
@@ -18,23 +30,36 @@ class Datasets:
           )
         ''')
 
-    def save(self, name, origin, contents):
+    def save(self, name, origin, contents, preview=False):
         if not isinstance(name, str) or not name.strip() or len(name) > 120 or origin not in ORIGINS:
             raise ValueError("Nombre u origen de dataset inválido.")
-        if not isinstance(contents, str) or not contents.strip() or len(contents.encode("utf-8")) > 12000:
-            raise ValueError("El CSV debe ocupar entre 1 byte y 12 kB.")
+        if not isinstance(contents, str) or not contents.strip() or len(contents.encode("utf-8")) > 256000:
+            raise ValueError("El CSV debe ocupar entre 1 byte y 256 kB.")
         reader = csv.reader(io.StringIO(contents.lstrip("\ufeff")), strict=True)
         headings = next(reader, [])
         if (not headings or len(headings) > 50 or len(set(headings)) != len(headings)
                 or any(not cell.strip() for cell in headings)):
             raise ValueError("Se requiere un encabezado con nombres únicos (hasta 50 columnas).")
         rows = []
+        invalid = []
+        units = [index for index, heading in enumerate(headings) if UNIT_PATTERN.search(heading)]
         for row in reader:
             if len(row) != len(headings):
-                raise ValueError(f"Número de columnas inválido cerca de la línea {reader.line_num}.")
+                invalid.append(reader.line_num)
+                continue
+            if any(row[index].strip() and not finite_number(row[index]) for index in units):
+                invalid.append(reader.line_num)
+                continue
             rows.append(row)
-        if not rows:
+        if invalid and not preview:
+            raise ValueError(f"Columnas o valores incompatibles con las unidades cerca de la línea {invalid[0]}.")
+        if not rows and not preview:
             raise ValueError("El CSV debe contener filas.")
+        if preview:
+            return {"columns": headings, "rows": rows[:10], "records": len(rows),
+                    "invalid": invalid[:30], "invalidCount": len(invalid),
+                    "unitColumns": [headings[index] for index in units]}
+
         checksum = hashlib.sha256(contents.encode()).hexdigest()
         key = hashlib.sha256(f"{origin}:{checksum}".encode()).hexdigest()
         summary = {

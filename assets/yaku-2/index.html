@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yaku 2.0 · Previsualización</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header><h1>Yaku <span>2.0</span></h1><p>Previsualización del rostro</p></header>
+  <div class="studio">
+    <section aria-label="Pantalla de Yaku">
+      <div class="panel">
+        <canvas id="face" width="480" height="272" aria-label="Rostro interactivo de Yaku"></canvas>
+        <img id="original" width="480" height="272" src="../animations/autonomia/idle.gif" alt="Animación de la Gota original" hidden>
+        <button id="mic" class="mic" aria-label="Simular toque del micrófono">♩<span></span></button>
+      </div>
+      <div class="bar"><span>480 × 272</span><output id="status" aria-live="polite">Neutral</output><span id="actual">FPS</span></div>
+      <div class="media">
+        <button id="speech">Escuchar a Camila</button><button id="music">Probar música</button><button id="stop">Detener audio</button>
+      </div>
+      <audio id="voice" preload="metadata" src="camila.mp3"></audio>
+      <audio id="song" preload="metadata" src="../music/Jingle Bells.wav" loop></audio>
+    </section>
+    <aside aria-label="Controles de la previsualización">
+      <label>Expresión<select id="expression"></select></label>
+      <label>Animación<select id="animation"></select></label>
+      <label>Apariencia<select id="theme"></select></label>
+      <label>Color de los ojos<input id="eyeColor" type="color" value="#72d7ff"></label>
+      <label>Escena de Camila<select id="scene"></select></label>
+      <label>Estilo de habla<select id="speechStyle"><option value="eyes">A · Solo ojos</option><option value="mouth" selected>B · Boca expresiva</option><option value="wave">C · Onda de voz</option></select></label>
+      <label>Expresividad<select id="intensity"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></label>
+      <button id="compareSpeech" aria-pressed="false">Comparar con la boca anterior</button>
+      <label>Velocidad de animación<select id="fps"><option value="10">10 FPS</option><option value="15">15 FPS</option><option value="20" selected>20 FPS</option><option value="24">24 FPS</option></select></label>
+      <button id="compare" aria-pressed="false">Comparar con Gota original</button>
+      <p class="hint">Toca un ojo, la frente o un objeto para probar las reacciones.</p>
+    </aside>
+  </div>
+</main>
+<script src="envelopes.js"></script>
+<script src="dialogue.js"></script>
+<script src="speech.js"></script>
+<script src="face.js"></script>
+</body>
+</html>

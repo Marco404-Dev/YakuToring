@@ -1,0 +1,36 @@
+.global-theme { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; color: var(--muted); font-size: .82rem; }
+.global-theme select { min-width: 6.5rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); padding: .35rem .55rem; }
+.studio-embed { width: 100%; height: max(700px, 76vh); display: block; border: 1px solid var(--line); background: var(--surface); }
+.studio-face { display: block; height: auto; width: min(100%, 480px); aspect-ratio: 480 / 272; object-fit: contain; border: 1px solid var(--line); background: #06121a; }
+.studio-face--compact { width: 52px; flex: 0 0 auto; }
+.yaku-agent__scene:has(.studio-face) { min-width: 0; display: grid; place-items: center; }
+.shared-chat { min-width: 0; border: 1px solid var(--line); margin: 1.5rem 0 1rem; background: var(--surface); }
+.shared-chat > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; padding: .85rem 1rem; border-bottom: 1px solid var(--line); gap: .45rem; }
+.shared-chat h3 { font-family: Georgia, serif; font-weight: normal; margin: 0; }
+.shared-chat output, .shared-chat small { color: var(--muted); font: .77rem Consolas, monospace; }
+.shared-chat__history { min-height: 8rem; max-height: 25rem; padding: .85rem; overflow: auto; display: flex; flex-direction: column; gap: .6rem; }
+.shared-chat__history article { max-width: min(46rem, 93%); align-self: flex-start; padding: .5rem .65rem; border: 1px solid var(--line); }
+.shared-chat__history article[data-origin="web"], .shared-chat__history article[data-origin="mic"] { align-self: flex-end; background: color-mix(in srgb, var(--surface), #2b9575 11%); }
+.shared-chat__history p { margin: .2rem 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.shared-chat__options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .65rem 0; }
+.shared-chat__options label { display: inline-flex; align-items: center; margin: 0; gap: .35rem; font-size: .85rem; }
+.shared-chat__options input { width: auto; accent-color: #168574; }
+@media (max-width: 600px) {
+  .global-theme > span { display: none; }
+  .workspace-shell .workspace-topbar { gap: .35rem; }
+  .studio-embed { height: max(720px, 80vh); }
+}
+
+.agent-examples { margin: .8rem 0; border-bottom: 1px solid var(--line); padding-bottom: .45rem; }
+.agent-examples summary { cursor: pointer; padding: .4rem 0; font-size: .86rem; }
+.agent-examples .yaku-agent__section-title { display: none; }
+.shared-chat > header { background: color-mix(in srgb, var(--surface), #168574 6%); }
+
+.agent-music { display: grid; justify-items: center; gap: .45rem; margin-top: .7rem; text-align: center; }
+.agent-music small { color: var(--muted); }
+.agent-music small:empty { display: none; }
+
+.agent-audio { display: grid; gap: .35rem; justify-items: center; margin-top: .7rem; color: var(--muted); }
+.agent-audio label { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; font-size: .82rem; }
+.agent-audio select { max-width: 100%; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+.agent-audio small:empty { display: none; }

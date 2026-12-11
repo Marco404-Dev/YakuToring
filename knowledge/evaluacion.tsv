@@ -1,0 +1,47 @@
+pregunta	esperado	fuente
+¿Quién eres?	Yaku, asistente inteligente de monitoreo ambiental de YakuToring.	sustentacion.md
+¿Quiénes te desarrollaron?	Equipo 09 de Ingeniería Informática de la UPCH. La autoría individual del asistente no está acreditada en los talleres.	equipo.json
+¿Quiénes crearon YakuToring?	Los cinco integrantes oficiales con nombres exactos del registro.	equipo.json
+¿Cuántos integrantes tiene el equipo?	Cinco.	equipo.json
+¿A qué universidad pertenecen?	Universidad Peruana Cayetano Heredia.	equipo.json
+¿Qué carrera estudian?	La identidad suministrada asocia Yaku a Informática; el README describe un equipo de Ambiental, Informática e Industrial, sin carreras individuales verificadas.	equipo.json
+¿Cuál fue la contribución de cada integrante?	Las cinco tareas de taller identificadas en el registro, sin atribuir responsabilidades finales.	equipo.json
+¿Quiénes participaron en el hardware?	El README atribuye la integración de hardware y software a Benedict, y hay ensayos estructurales individuales. No se acredita un reparto completo.	equipo.json
+¿Quiénes participaron en el software?	El README atribuye programación y modelado a Marco e integración de hardware y software a Benedict. No acredita un reparto completo.	equipo.json
+¿Qué es YakuToring?	Prototipo IoT que integra monitoreo, análisis de equilibrio y estimación de oxígeno disuelto.	sustentacion.md
+¿Qué problemática busca solucionar?	Apoyar el estudio de la oxigenación y monitoreo de ecosistemas acuáticos, motivado por manglares.	Modelo_OD_y_sustentacion.md
+¿Por qué utilizaron LoRa?	Para enviar la telemetría de la boya al receptor por radio. Hay pruebas históricas y el alcance del montaje actual se debe verificar.	Arquitectura_y_estado.md
+¿Qué placa emplea cada extremo del enlace?	Dos Heltec WiFi LoRa 32 V4 para transmisión y recepción.	Componentes.md
+¿LoRa significa que implementaron LoRaWAN?	El enlace entre placas no acredita una red LoRaWAN.	Modelo_OD_y_sustentacion.md
+¿Qué sensores utiliza la boya?	DS18B20, módulo de pH, módulo EC/TDS y BME280 para las entradas principales.	Componentes.md
+¿Cómo calibraron el pH?	Se reportaron tampones 4, 7 y 10 y se requiere contraste independiente.	Componentes.md
+¿Cómo calibraron la conductividad?	Se reportó patrón 1413 µS/cm y calibración provisional; la equivalencia fuera de la sesión no está verificada.	Verificacion_final_y_presupuesto.md
+¿Qué mide el DS18B20?	Temperatura del agua.	Componentes.md
+¿Para qué sirve el BME280?	Presión atmosférica y temperatura/humedad auxiliares.	Componentes.md
+¿Se transmite TDS en ppm?	No consta en la trama vigente; el campo de exportación se deja vacío.	sustentacion.md
+¿Se puede convertir EC directamente en salinidad?	Requiere supuestos, calibración y equivalencia adecuados.	sustentacion.md
+¿Qué papel tiene el Hach?	Referencia medida y etiqueta de entrenamiento si existe evidencia; no entrada de inferencia.	Modelo_OD_y_sustentacion.md
+¿Cómo funciona Benson-Krause?	Estima equilibrio con el aire según temperatura, salinidad y presión.	Modelo_OD_y_sustentacion.md
+¿El pH modifica directamente el cálculo físico?	No interviene directamente en esa ecuación.	Modelo_OD_y_sustentacion.md
+¿En qué se diferencia el equilibrio de la estimación ML?	Equilibrio físico aproximado frente a una estimación aprendida de OD observado.	sustentacion.md
+¿El ejemplo de 25 y 30 °C es una medición?	Es una simulación con salinidad y presión declaradas.	Modelo_OD_y_sustentacion.md
+¿Por qué seleccionaron CatBoost?	En el desarrollo exploratorio reportado obtuvo menor MAE en la comparación; no implica validación independiente.	Modelo_OD_y_sustentacion.md
+¿Cuáles son las entradas del modelo?	Temperatura del agua, pH, EC y presión en el contrato de cuatro entradas; algunas variantes excluyen EC del ajuste.	Modelo_OD_y_sustentacion.md
+¿De dónde proviene el conjunto histórico principal?	Apalachicola Bay, Florida, 2022–2023.	Modelo_OD_y_sustentacion.md
+¿Cuántas lecturas históricas utilizó el desarrollo reportado?	31 163 observaciones en la guía, con alcance histórico.	Modelo_OD_y_sustentacion.md
+¿Qué se hizo con las 49 filas de laboratorio?	18 completas y legibles admitidas; 31 excluidas.	Modelo_OD_y_sustentacion.md
+¿Cuáles fueron MAE y RMSE de CatBoost exploratorio?	0,3400 y 0,5543 mg/L, respectivamente, en el desarrollo exploratorio reportado.	Modelo_OD_y_sustentacion.md
+¿Se aplican esas métricas al modelo Laboratorio UPCH v3?	No; son artefactos distintos y faltan métricas de evaluación independiente para v3.	Modelo_OD_y_sustentacion.md
+¿Los 51 registros interpolados son mediciones?	No; son sintéticos y se excluyeron de entrenamiento y validación de ese informe.	RESULTADOS_LAB_UPCH_V2.md
+¿Puede funcionar en otros ecosistemas?	La adaptación se contempla, pero requiere datos independientes y calibración validada en el ecosistema.	Modelo_OD_y_sustentacion.md
+¿Cómo llega el dato a la aplicación?	Sensores, Sender, LoRa, Receiver, USB a computadora, backend y registro, interfaz web.	Arquitectura_y_estado.md
+¿Es CatBoost ejecutado en el ESP32?	No se acredita; el modelo exportado se utiliza a través del backend.	Modelo_OD_y_sustentacion.md
+¿Cuánto cuesta implementar el sistema?	El presupuesto no tiene un total sustentado; se requieren cotizaciones o comprobantes.	Verificacion_final_y_presupuesto.md
+¿Cuál es su TRL actual?	No inferir un nivel vigente a partir de ejercicios históricos o pruebas parciales; citar el estado experimental documentado.	sustentacion.md
+¿Cuál es la autonomía del panel solar?	No hay autonomía demostrada; el panel está en evaluación.	Componentes.md
+¿Está certificada la estanqueidad?	No: la evidencia de estanqueidad y certificación no está acreditada.	Verificacion_final_y_presupuesto.md
+¿Se realizó la prueba en Pantanos de Villa?	Figura como futuro o por coordinar, con permisos y protección.	Verificacion_final_y_presupuesto.md
+¿Qué diferencia a YakuToring?	Combina telemetría, estimación experimental de OD y referencia física en una misma propuesta.	sustentacion.md
+¿Cómo funciona Yaku?	Silero, Faster Whisper, Qwen 2.5 7B por Ollama y Piper; ESP32 enlaza micrófono, altavoz y Nextion.	sustentacion.md
+¿Yaku necesita Internet?	No para funcionar localmente con modelos e índice preparados.	sustentacion.md
+¿Puedes consultar mediciones en tiempo real?	No; Yaku no tiene una fuente de datos en vivo conectada.	sustentacion.md

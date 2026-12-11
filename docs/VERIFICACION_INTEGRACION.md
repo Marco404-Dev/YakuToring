@@ -91,3 +91,7 @@ Se añade `src/observatorio.css` y se sustituye el signo genérico de la marca p
 ## Profundidad visual con referencias · 03/12/2026
 
 La revisión 2 sustituye el tratamiento editorial plano por un marco oscuro con área de trabajo elevada, tres niveles de superficie, sombras suaves y fotografía contextual en Inicio/Modelos. Referencias visuales de Linear y ThingsBoard, enlaces, crédito de la imagen local y comprobaciones en [IDENTIDAD_VISUAL.md](IDENTIDAD_VISUAL.md). Compilación aprobada; 1280/390/320 px, tema oscuro y ejemplo físico revisados. Backend, modelos y datos sin cambios.
+
+## Referencia Chloris elegida por el usuario · 03/12/2026
+
+Se incorpora `HabitatHero.jsx`, una ilustración propia de manglar optimizada en WebP con transparencia y una navegación superior. La portada usa titulares serif, retícula fina y anotaciones conceptuales; las herramientas conservan sus funciones. Ver [identidad y comprobaciones](IDENTIDAD_VISUAL.md). Compilación Vite aprobada (59 módulos), revisión 1280/390/320 px, menú, agente, modo oscuro y ejemplo físico comprobados. Sin cambios en backend, modelos o datos.

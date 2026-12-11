@@ -46,7 +46,7 @@ El servidor activa solamente **CatBoost 07** por omisión. No se ajustó de nuev
 En PowerShell, desde `yakutoring-app`, prepara el entorno según el [README](README.md). Instala PyArrow 21 para leer los Parquet. Ajusta la ruta a la copia local del proyecto de entrenamiento.
 
 ```powershell
-$noaa = 'C:\Users\USER\Documents\Proyectos\YakuToring_MachineLearning\data\processed\experimentos_04'
+$noaa = 'experimentos_04'
 $train = Join-Path $noaa 'noaa_04_train_experimental.parquet'
 $validation = Join-Path $noaa 'noaa_04_valid_experimental.parquet'
 $env:LOKY_MAX_CPU_COUNT = '2'

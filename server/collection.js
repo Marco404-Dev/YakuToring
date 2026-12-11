@@ -103,12 +103,33 @@ export class Collection {
       ["interval_seconds", "INTEGER NOT NULL DEFAULT 0"],
       ["discarded", "INTEGER NOT NULL DEFAULT 0"],
       ["reference_source", "TEXT"],
+      ["active_ms", "INTEGER"],
+      ["active_since", "TEXT"],
+      ["paused_at", "TEXT"],
     ]) {
       if (!existing.some((field) => field.name === column))
         this.db.exec(
           `ALTER TABLE collection_sessions ADD COLUMN ${column} ${definition}`,
         );
     }
+    this.db.exec(`
+      CREATE TRIGGER IF NOT EXISTS collection_clock_start AFTER INSERT ON collection_sessions
+      BEGIN
+        UPDATE collection_sessions SET active_ms=0, active_since=NEW.created_at WHERE id=NEW.id;
+      END;
+      CREATE TRIGGER IF NOT EXISTS collection_clock_transition
+      AFTER UPDATE OF status ON collection_sessions WHEN OLD.status <> NEW.status
+      BEGIN
+        UPDATE collection_sessions SET
+          active_ms=CASE WHEN OLD.status='active' AND OLD.active_since IS NOT NULL THEN
+            OLD.active_ms + MAX(0, ROUND((julianday(COALESCE(NEW.ended_at, strftime('%Y-%m-%dT%H:%M:%fZ','now'))) - julianday(OLD.active_since))*86400000))
+            ELSE OLD.active_ms END,
+          active_since=CASE WHEN NEW.status='active' AND OLD.active_ms IS NOT NULL
+            THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') END,
+          paused_at=CASE WHEN NEW.status='paused' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') END
+        WHERE id=NEW.id;
+      END;
+    `);
     this.insert = this.db.prepare(`
       INSERT INTO collection_samples
       SELECT id, count + 1, ?, ?, ?, ?, ?, ?, ?, ?
@@ -127,6 +148,7 @@ export class Collection {
         `
       SELECT id, created_at AS createdAt, ended_at AS endedAt, status, count,
         target,name,location,depth,notes,ecosystem,
+        active_ms AS activeMs, active_since AS activeSince, paused_at AS pausedAt,
         discarded, interval_seconds AS intervalSeconds, reference_source AS referenceSource,
         (SELECT MIN(at) FROM collection_samples WHERE session_id=collection_sessions.id) AS firstSample,
         (SELECT MAX(at) FROM collection_samples WHERE session_id=collection_sessions.id) AS lastSample

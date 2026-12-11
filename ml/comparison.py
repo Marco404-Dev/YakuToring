@@ -258,6 +258,12 @@ class Comparison:
     def ingest(self, row, result=None):
         result = self.models.predict(row) if result is None else result
         result["id"] = row.get("captureId") or str(uuid.uuid4())
+        result["packet"] = row.get("packet")
+        if row.get("radioConnection"):
+            result["radio"] = {
+                "radioConnection": row["radioConnection"],
+                **{key: row.get(key) for key in ("packet", "format", "rssi", "snr")},
+            }
         with self.db:
             self.db.execute("INSERT INTO comparison_runs VALUES(?,?,?)",
                             (result["id"], result["at"], json.dumps(result, allow_nan=False)))

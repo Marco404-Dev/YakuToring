@@ -118,7 +118,7 @@ const calibrationNames = {
   two_point: "100 % · dos temperaturas",
   zero_span: "0 % y 100 % · misma temperatura",
 };
-export default function MLPanel({ ml, isAdmin, canExport, api }) {
+export default function MLPanel({ ml, isAdmin, canExport, api, view = "all" }) {
   const [editor, setEditor] = useState(null),
     [useCalibration, setUseCalibration] = useState(false),
     [error, setError] = useState(""),
@@ -186,7 +186,8 @@ export default function MLPanel({ ml, isAdmin, canExport, api }) {
     </label>
   );
   return (
-    <section className="ml-section" aria-labelledby="ml-title">
+    <section className="ml-section" aria-label="Módulo V12 y V5">
+      {view !== "setup" && <>
       <div className="section-title">
         <div>
           <p className="eyebrow">ESTIMACIÓN EXPERIMENTAL · V12 / V5</p>
@@ -292,7 +293,8 @@ export default function MLPanel({ ml, isAdmin, canExport, api }) {
           independientes.
         </small>
       </section>
-      <section className="panel ml-calibration">
+      </>}
+      {view !== "results" && <section className="panel ml-calibration">
         <div className="section-title">
           <div>
             <h2>Calibración y validación OD</h2>
@@ -322,8 +324,8 @@ export default function MLPanel({ ml, isAdmin, canExport, api }) {
           Sensor prestado, no parte del producto final. Retirarlo no detiene las
           predicciones si los cuatro sensores del ML siguen disponibles.
         </p>
-      </section>
-      <section className="panel history measurements">
+      </section>}
+      {view !== "setup" && <section className="panel history measurements">
         <h2>Historial de predicción y validación</h2>
         <p>
           Últimas 120 observaciones del lote; archivo completo persistido en el
@@ -373,8 +375,8 @@ export default function MLPanel({ ml, isAdmin, canExport, api }) {
             Sin observaciones registradas para este lote.
           </p>
         )}
-      </section>
-      {editor && (
+      </section>}
+      {view !== "results" && editor && (
         <div className="overlay">
           <section
             className="modal"

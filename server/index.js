@@ -1,4 +1,8 @@
 import express from "express";
+import { installHomeObservations } from "./home-observations.js";
+import { installRadioObservations } from "./radio-observations.js";
+import { installStudio } from "./studio-integration.js";
+import { oxygenSaturation } from "../src/environment.js";
 import dotenv from "dotenv";
 import { SerialPort } from "serialport";
 import { fileURLToPath } from "node:url";
@@ -28,14 +32,25 @@ const portNumber = Number(env.PORT || 3001);
 const cloudSerial = env.YAKUTORING_SERIAL_MODE === "agent";
 const app = express();
 app.disable("x-powered-by");
+app.use("/healthz", (_, res, next) => {
+  res.set("X-YakuToring-Installation", "matew-local-20261209");
+  next();
+});
 const parseJson = express.json({ limit: "16kb" });
 app.use((req, res, next) =>
   req.path === webhookPath ||
+  (req.method === "POST" && ["/api/environment/datasets", "/api/environment/datasets/preview"].includes(req.path)) ||
   /^\/api\/adaptive\/campaigns\/\d+\/reference$/.test(req.path)
     ? next()
     : parseJson(req, res, next),
 );
 const permissions = installSecurity(app, root, portNumber);
+installStudio(app, permissions);
+app.use(["/api/ports", "/api/connect", "/api/disconnect", "/api/integration/equilibrium"],
+  (req, res, next) => req.remoteOrigin
+    ? res.status(403).json({ error: "Esta operación está reservada a la instalación local." })
+    : next(),
+);
 app.use("/api", permissions.sender);
 const databasePath = path.resolve(
   root,
@@ -43,6 +58,8 @@ const databasePath = path.resolve(
 );
 const collection = new Collection(databasePath);
 const anomalyLog = new AnomalyLog(databasePath);
+installHomeObservations(app, collection.db);
+const persistRadioPacket = installRadioObservations(app, collection.db);
 const ml = new MLClient(root, {
   databasePath,
   telemetryPath: env.YAKUTORING_TELEMETRY_PATH || undefined,
@@ -53,6 +70,15 @@ app.get("/healthz", (_, res) =>
   }),
 );
 await installEnvironmentRoutes(app, root, permissions, ml);
+app.post("/api/integration/equilibrium", (req, res) => {
+  const { temperature, pressure, salinity } = req.body || {};
+  const value = [temperature, pressure, salinity].every(Number.isFinite)
+    ? oxygenSaturation(temperature, pressure, salinity)
+    : null;
+  return value === null
+    ? res.status(422).json({ error: "Condiciones fuera del dominio físico." })
+    : res.json({ equilibriumMgL: value, origin: "physical_equilibrium" });
+});
 app.get("/api/laboratory/models", async (_, res) =>
   res.json(await ml.request("laboratory_models")),
 );
@@ -285,6 +311,11 @@ const parser = new PacketParser((raw) => {
   row.id = readings.length + 1;
   readings.push(row);
   try {
+    persistRadioPacket(row, connectedAt);
+  } catch (error) {
+    console.error("Error al archivar paquete LoRa:", error.message);
+  }
+  try {
     const current = readings
       .slice(-34)
       .filter((item) => !connectedAt || item.at >= connectedAt);
@@ -301,7 +332,7 @@ const parser = new PacketParser((raw) => {
     collectionError =
       "No se pudo guardar una medición de la sesión. Revisa el almacenamiento del backend.";
   }
-  ml.ingest(row).then((snapshot) => {
+  ml.ingest({ ...row, radioConnection: connectedAt }).then((snapshot) => {
     const od = snapshot?.liveOD;
     if (od?.at !== row.at || od.packet !== (row.packet ?? null)) return;
     const update = { id: row.id, od_estimado_mg_l: od.models.catboost.value };

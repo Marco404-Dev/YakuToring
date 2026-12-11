@@ -5,11 +5,10 @@ import MLPanel from "./MLPanel.jsx";
 import ExperimentalODPanel from "./ExperimentalODPanel.jsx";
 import CollectionPanel from "./CollectionPanel.jsx";
 import {
-  AdaptiveReading,
-  ModelPanel,
   TrainingPanel,
 } from "./AdaptivePanels.jsx";
 import HomeDashboard from "./HomeDashboard.jsx";
+import ObservationArchive from "./ObservationArchive.jsx";
 import ComparisonPanel from "./ComparisonPanel.jsx";
 import Datasets from "./Datasets.jsx";
 import Access, { LinkFlow } from "./Access.jsx";
@@ -19,26 +18,33 @@ import {
   Clustering,
   Evaluation,
   Physicochemical,
+
   Predictions,
   SectionNav,
   sectionName,
   Sidebar,
-  Statistics,
   modules,
   route,
   useReference,
 } from "./Workspace.jsx";
 import { describe, reviewReadings } from "./environment.js";
-import { Dialog, Guidance, Help, OxygenGuide, Status } from "./Guidance.jsx";
+import { Dialog, Guidance, Help, Status } from "./Guidance.jsx";
 import { connectionStatus } from "./interpretation.js";
 import "./premium.css";
 import { ReferenceSettings, ReferenceStrip } from "./EnvironmentalControls.jsx";
 import { defaults, evaluateReference, referenceBand } from "./thresholds.js";
 import { diagnosticValues } from "../server/templates.js";
 import environments from "../config/environments.json";
-import { LaboratoryPanel, ProjectEvidence } from "./ResearchPanels.jsx";
+import { ProjectEvidence } from "./ResearchPanels.jsx";
 import AgentPanel from "./AgentPanel.jsx";
+import StudioPanel, { ThemeSelector } from "./StudioIntegration.jsx";
+import HabitatHero from "./HabitatHero.jsx";
 import "./observatorio.css";
+import "./home.css";
+import "./module-navigation.css";
+import "./observatory-refinement.css";
+import "./monitoring.css";
+import "./oxygen-analysis.css";
 const local = (at) =>
   at
     ? new Date(at).toLocaleString("es-PE", { timeZone: "America/Lima" })
@@ -60,9 +66,12 @@ async function api(route, body) {
       route === "research-agent/chat" ? 185000 : 50000,
     ),
   });
-  const data = await res.json();
-  if (!res.ok)
-    throw new Error(data.error || "No se pudo completar la solicitud.");
+  const data = await res.json().catch(() => null);
+  if (!res.ok || data === null) {
+    const error = new Error(data?.error || "No se pudo completar la solicitud.");
+    error.status = res.status;
+    throw error;
+  }
   return data;
 }
 function Chart({
@@ -266,9 +275,8 @@ function App() {
     localStorage.setItem("yaku-view", technical ? "technical" : "general");
   }, [technical]);
   const [theme, setTheme] = useState(() =>
-    localStorage.getItem("yaku-theme") === "dark" ? "dark" : "light",
+    localStorage.getItem("yakutoring-theme") || localStorage.getItem("yaku-theme") || "system",
   );
-  const [windowMinutes, setWindowMinutes] = useState(0);
   const [newestFirst, setNewestFirst] = useState(true);
   useEffect(() => {
     const change = () => {
@@ -279,8 +287,14 @@ function App() {
     return () => window.removeEventListener("hashchange", change);
   }, []);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("yaku-theme", theme);
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme = theme === "system" ? (system.matches ? "dark" : "light") : theme;
+    };
+    localStorage.setItem("yakutoring-theme", theme);
+    apply();
+    system.addEventListener("change", apply);
+    return () => system.removeEventListener("change", apply);
   }, [theme]);
   const [state, setState] = useState({
       status: {},
@@ -316,10 +330,6 @@ function App() {
     generation = useRef(0);
   const canSend = ["admin", "operator"].includes(auth.role),
     isAdmin = auth.role === "admin";
-  const [chartKey, setChartKey] = useState("temperature");
-  const [chartLimit, setChartLimit] = useState(120);
-  const [fixedScale, setFixedScale] = useState(false);
-  const [expandedChart, setExpandedChart] = useState(false);
   const [logoutSession, setLogoutSession] = useState(null);
   const [profile, setProfile] = useState(
     () => localStorage.getItem("yaku-profile") || "E3",
@@ -688,23 +698,6 @@ function App() {
     : rows;
   const orderedHistory = newestFirst ? historyRows.toReversed() : historyRows;
   const history = orderedHistory.slice(page * 25, (page + 1) * 25);
-  const filteredRows =
-    windowMinutes && last
-      ? rows.filter(
-          (row) =>
-            Date.parse(row.at) >= Date.parse(last.at) - windowMinutes * 60000,
-        )
-      : rows;
-  const recent = rows.slice(-120);
-  const acquisitionInterval = describe(
-    recent
-      .slice(1)
-      .map(
-        (row, index) =>
-          (Date.parse(row.at) - Date.parse(recent[index].at)) / 1000,
-      )
-      .filter((seconds) => seconds > 0),
-  )?.median;
   if (auth.role === null)
     return (
       <main className="access-loading" role="status">
@@ -726,7 +719,7 @@ function App() {
         configured={auth.configured}
       />
     );
-  const scenicPage = ["resumen", "modelos"].includes(module);
+  const scenicPage = module === "resumen";
   return (
     <>
       <div className="workspace-shell" data-page={module}>
@@ -738,13 +731,23 @@ function App() {
             </span>
             <Status tone={deviceTone}>{deviceLabel}</Status>
             {connectionButton}
+            <ThemeSelector theme={theme} onChange={setTheme} />
             <a
               className="toolbar-alert"
               href="#anomalias"
               aria-label="Abrir alertas"
+              title="Alertas"
+              aria-current={["anomalias", "whatsapp"].includes(module) ? "location" : undefined}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+              </svg>
+            </a>
+            <a className="toolbar-alert toolbar-settings" href="#configuracion" title="Configuración"
+              aria-label="Abrir configuración" aria-current={["configuracion", "dispositivo"].includes(module) ? "location" : undefined}>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M10 3h4l.6 2.5 2 .9L19 5l2 3.5-1.8 1.8v2.4l1.8 1.8-2 3.5-2.4-.8-2 .9-.6 2.9h-4l-.6-2.9-2-.9-2.4.8-2-3.5 1.8-1.8v-2.4L3 8.5 5 5l2.4 1.4 2-.9L10 3Z" />
+                <circle cx="12" cy="12" r="3" />
               </svg>
             </a>
             <details className="user-menu" ref={userMenu}>
@@ -769,47 +772,32 @@ function App() {
                   </select>
                 </label>
                 <button onClick={() => setHelpOpen(true)}>Ayuda</button>
-                <button
-                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                >
-                  {theme === "dark" ? "Modo claro" : "Modo oscuro"}
-                </button>
-                <a href="#configuracion">Configuración</a>
+
                 <button onClick={() => signOut()}>Cerrar sesión</button>
               </div>
             </details>
           </header>
           <main className="workspace-main">
-            <div className={`intro${scenicPage ? " intro--landscape" : ""}`}>
+            {scenicPage ? <HabitatHero page={module} online={online} /> : module !== "agente" && <div className="intro">
               <div>
-                {scenicPage && <p className="workspace-kicker">Manglares de Tumbes · Perú</p>}
-                <h1>{modules.find(([id]) => id === module)?.[1]}</h1>
+                <h1>{["modelos", "comparacion", "oxigeno"].includes(module) ? "Análisis de OD" : modules.find(([id]) => id === module)?.[1]}</h1>
               </div>
               <div className="live">
                 <i className={online ? "on" : ""} />
                 {online ? "Servidor en línea" : "Servidor sin conexión"}
               </div>
-              {scenicPage && (
-                <a className="workspace-photo-credit"
-                  href="https://commons.wikimedia.org/wiki/File:Manglares_de_Tumbes.jpg"
-                  target="_blank" rel="noreferrer">
-                  Foto: Javier Távara · CC BY 2.0 · recorte WebP
-                </a>
-              )}
-            </div>
+            </div>}
             <SectionNav page={module} />
             {[
               "clustering",
-              "oxigeno",
               "validacion",
               "datasets",
-              "iot",
             ].includes(module) && (
               <details
                 className="panel guidance"
                 open={
                   !selectedEnvironment.artifacts &&
-                  ["clustering", "oxigeno"].includes(module)
+                  module === "clustering"
                     ? true
                     : undefined
                 }
@@ -864,7 +852,7 @@ function App() {
                 )}
               </details>
             )}
-            {["iot", "oxigeno", "clustering"].includes(module) && (
+            {module === "clustering" && (
               <ReferenceStrip
                 profile={profile}
                 setProfile={chooseProfile}
@@ -880,7 +868,7 @@ function App() {
                 }
               />
             )}
-            {module === "configuracion" && (
+            {module === "anomalias" && (
               <ReferenceSettings
                 options={referenceOptions}
                 setOptions={setReferenceOptions}
@@ -901,9 +889,19 @@ function App() {
                 </button>
               </div>
             )}
-            {module === "resumen" && (
+            {["resumen", "iot", "evolucion", "lora", "lora-rendimiento", "lora-alcance", "fisica", "modelos", "comparacion", "validacion", "oxigeno", "clustering"].includes(module) && (
               <HomeDashboard
+                page={module}
+                canManage={isAdmin}
                 api={api}
+                rows={rows}
+                now={now}
+                connectedAt={state.connectedAt}
+                receiver={state.status}
+                connecting={connecting}
+                mlStatus={state.ml?.status}
+                experiments={state.ml?.comparison?.sessions}
+
                 stream={state.sessionId}
                 online={online}
                 receiving={
@@ -1067,282 +1065,15 @@ function App() {
                 }}
               />
             )}
-            {module === "iot" && (
-              <>
-                <section className="panel workspace-section">
-                  <h2>Oxígeno disuelto · estimación adaptativa</h2>
-                  <AdaptiveReading
-                    result={
-                      noData || !state.status.connected
-                        ? null
-                        : state.ml?.adaptiveOD
-                    }
-                  />
-                  <p>
-                    <a href="#modelos">
-                      Gestionar selección y consultar perfiles
-                    </a>
-                  </p>
-                </section>
-                {noData && (
-                  <div role="status" className="notice">
-                    Sin paquetes nuevos durante {stale} segundos. Revisa Sender,
-                    alimentación y enlace LoRa.
-                  </div>
-                )}
-                <div className="metrics sensor-metrics">
-                  {sensors.map((s, i) => (
-                    <section
-                      key={s.key}
-                      className={`panel sensor-${s.key} ${i === 0 ? "temperature" : ""}`}
-                    >
-                      <p className="eyebrow">{s.name.toUpperCase()}</p>
-                      <div
-                        className={`number ${!finite(last?.[s.key]) ? "missing" : ""}`}
-                      >
-                        {display(last?.[s.key], s.key)}
-                        {finite(last?.[s.key]) && <span>{s.unit}</span>}
-                      </div>
-                      <small>{s.note}</small>
-                    </section>
-                  ))}
-                </div>
-                <section className="panel reception-bar">
-                  <div>
-                    <small>PAQUETES RECIBIDOS</small>
-                    <strong>{rows.length}</strong>
-                  </div>
-                  <div>
-                    <small>ÚLTIMA RECEPCIÓN · PERÚ</small>
-                    <strong>{local(last?.at)}</strong>
-                  </div>
-                  <div>
-                    <small>RECEPCIÓN</small>
-                    <strong>
-                      {!state.status.connected
-                        ? "Desconectado"
-                        : noData
-                          ? "Sin datos recientes"
-                          : last && last.at >= state.connectedAt
-                            ? "Recibiendo datos"
-                            : "Esperando paquetes"}
-                    </strong>
-                  </div>
-                  <div>
-                    <small>ENLACE LoRa</small>
-                    <strong>
-                      RSSI {last?.rssi ?? "—"} dBm · SNR {last?.snr ?? "—"} dB
-                    </strong>
-                  </div>
-                </section>
-                <div className="section-title graph-heading">
-                  <div>
-                    <h2>Parámetros en tiempo real</h2>
-                    <p>
-                      Lecturas reales. NA no se sustituye por cero ni por la
-                      lectura anterior.
-                    </p>
-                  </div>
-                  <label>
-                    Variable
-                    <select
-                      value={chartKey}
-                      onChange={(event) => setChartKey(event.target.value)}
-                    >
-                      {sensors.map((sensor) => (
-                        <option key={sensor.key} value={sensor.key}>
-                          {sensor.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Ventana de la serie
-                    <select
-                      value={windowMinutes}
-                      onChange={(event) =>
-                        setWindowMinutes(Number(event.target.value))
-                      }
-                    >
-                      <option value="0">Sesión completa</option>
-                      <option value="15">15 minutos</option>
-                      <option value="60">1 hora</option>
-                      <option value="1440">24 horas</option>
-                    </select>
-                  </label>
-                  <label>
-                    Zoom de la serie
-                    <select
-                      value={chartLimit}
-                      onChange={(event) =>
-                        setChartLimit(Number(event.target.value))
-                      }
-                    >
-                      <option value={24}>24 paquetes</option>
-                      <option value={60}>60 paquetes</option>
-                      <option value={120}>120 paquetes</option>
-                    </select>
-                  </label>
-                  <label>
-                    Escala
-                    <select
-                      value={fixedScale ? "fixed" : "auto"}
-                      onChange={(event) =>
-                        setFixedScale(event.target.value === "fixed")
-                      }
-                    >
-                      <option value="auto">Automática</option>
-                      <option value="fixed">Fija</option>
-                    </select>
-                  </label>
-                  <button
-                    onClick={() => {
-                      setChartLimit(120);
-                      setWindowMinutes(0);
-                      setFixedScale(false);
-                    }}
-                  >
-                    Restablecer zoom
-                  </button>
-                  <button onClick={() => setExpandedChart(true)}>
-                    Ampliar gráfico
-                  </button>
-                  <label>
-                    Aviso sin datos (s)
-                    <input
-                      type="number"
-                      min="5"
-                      max="3600"
-                      value={stale}
-                      onChange={(e) =>
-                        setStale(
-                          Math.max(
-                            5,
-                            Math.min(3600, Number(e.target.value) || 30),
-                          ),
-                        )
-                      }
-                    />
-                  </label>
-                </div>
-                <div className="charts-grid focused-chart">
-                  {sensors
-                    .filter((sensor) => sensor.key === chartKey)
-                    .map((s) => (
-                      <section className="panel chart" key={s.key}>
-                        <h2>
-                          {s.name}
-                          {s.unit ? ` (${s.unit})` : ""}
-                        </h2>
-                        <p>
-                          {s.note} · promedio de sesión:{" "}
-                          {mean(filteredRows, s.key) || "Sin lectura"}{" "}
-                          {mean(filteredRows, s.key) ? s.unit : ""}
-                        </p>
-                        <Chart
-                          rows={filteredRows}
-                          sensor={s}
-                          limit={chartLimit}
-                          profile={profile}
-                          options={referenceOptions}
-                          fixed={fixedScale}
-                        />
-                      </section>
-                    ))}
-                </div>
-                {expandedChart && (
-                  <Dialog
-                    className="chart-expanded"
-                    title={
-                      sensors.find((sensor) => sensor.key === chartKey).name
-                    }
-                    onClose={() => setExpandedChart(false)}
-                  >
-                    <div className="overview-chart">
-                      <Chart
-                        rows={filteredRows}
-                        sensor={sensors.find(
-                          (sensor) => sensor.key === chartKey,
-                        )}
-                        limit={chartLimit}
-                        profile={profile}
-                        options={referenceOptions}
-                        fixed={fixedScale}
-                      />
-                    </div>
-                  </Dialog>
-                )}
-                <section className="panel workspace-section">
-                  <h2>
-                    {technical
-                      ? "Estadística de la ventana"
-                      : "Ritmo de recepción"}
-                  </h2>
-                  {technical && <Statistics rows={filteredRows} />}
-                  {technical && (
-                    <p>
-                      Voltajes del último paquete · pH {last?.phVoltageV ?? "—"}{" "}
-                      V · EC {last?.ecVoltageV ?? "—"} V · OD{" "}
-                      {last?.odVoltageV ?? "—"} V
-                    </p>
-                  )}
-                  <p>
-                    Intervalo mediano observado entre paquetes recientes ·{" "}
-                    {finite(acquisitionInterval)
-                      ? `${acquisitionInterval.toFixed(2)} s`
-                      : "Sin datos"}
-                    . La disponibilidad de ADC crudo depende de la trama del
-                    dispositivo.
-                  </p>
-                </section>
-              </>
-            )}
-            {module === "modelos" && (
-              <>
-                <section className="panel workspace-section">
-                  <h2>Modelos de laboratorio con referencia Hach</h2>
-                  <p>
-                    v3 calibrado seleccionado para laboratorio; v3 como
-                    alternativa. Ambos reciben cuatro sensores y conservan sus
-                    exportaciones reales y métricas de desarrollo. No pertenecen
-                    al ranking de similitud NOAA ni a la demostración UPCH V1.
-                  </p>
-                  <p>
-                    <a href="#oxigeno">
-                      Estimar OD y consultar evidencia de laboratorio
-                    </a>{" "}
-                    · <a href="#agente">Consultar con el agente local</a>
-                  </p>
-                </section>
-                <ModelPanel
-                  api={api}
-                  result={noData ? null : state.ml?.adaptiveOD}
-                  canManage={isAdmin}
-                />
-              </>
-            )}
             {module === "entrenamiento" && canSend && (
               <TrainingPanel api={api} collection={state.collection} />
             )}
-            {module === "datasets" && (
-              <section className="panel workspace-section">
-                <h2>Fuentes disponibles</h2>
-                <p>
-                  {reference.report
-                    ? `NOAA Florida · ${reference.report.inputRecords.toLocaleString("es-PE")} registros originales · ${reference.report.version}`
-                    : (reference.error ?? "Cargando catálogo NOAA…")}
-                </p>
-                <p>Dispositivo IoT · {rows.length} paquetes de esta sesión</p>
-                <p>
-                  Consulta y exporta las sesiones de adquisición guardadas a
-                  continuación.
-                </p>
-              </section>
-            )}
             {["datasets", "transferencias"].includes(module) && canSend && (
-              <Datasets api={api} importEnabled={module === "transferencias"} />
+              <Datasets api={api} collection={state.collection} />
             )}
-            {["iot", "sesiones", "historial"].includes(module) && (
+            {module === "historial" && <ObservationArchive api={api} online={online}
+              comparison={state.ml?.comparison} receiverPath={state.status.path} />}
+            {["sesiones", "historial"].includes(module) && (
               <>
                 {module !== "historial" && (
                   <CollectionPanel
@@ -1364,7 +1095,8 @@ function App() {
                     api={api}
                   />
                 )}
-                {module !== "sesiones" && (
+                {module === "historial" && historyId && (
+                  <Dialog title="Mediciones de la sesión" onClose={() => showHistory(null)}>
                   <section className="panel history measurements">
                     <div className="section-title">
                       <div>
@@ -1383,7 +1115,7 @@ function App() {
                       </div>
                       {historyId ? (
                         <button type="button" onClick={() => showHistory(null)}>
-                          Volver a recepción en vivo
+                          Volver a recepción de esta sesión
                         </button>
                       ) : (
                         <span className="badge">
@@ -1471,6 +1203,7 @@ function App() {
                       </button>
                     </div>
                   </section>
+                  </Dialog>
                 )}
               </>
             )}
@@ -1495,6 +1228,7 @@ function App() {
                 )}
               />
             )}
+
             {module === "fisicoquimica" && (
               <Physicochemical
                 rows={rows}
@@ -1503,7 +1237,8 @@ function App() {
                 technical={technical}
               />
             )}
-            {["validacion", "campanas"].includes(module) && (
+            {module === "campanas" && <p><a href="#validacion">Abrir las sesiones experimentales y registrar una referencia de OD</a></p>}
+            {module === "validacion" && (
               <>
                 <ProjectEvidence />
                 <Guidance
@@ -1531,68 +1266,38 @@ function App() {
             {module === "validacion" && technical && (
               <Evaluation api={api} environment={analysisEnvironment} />
             )}
-            {module === "oxigeno" && (
-              <>
-                <LaboratoryPanel api={api} last={hasPacket ? last : null} />
-                <OxygenGuide live={liveOD} last={hasPacket ? last : null} />
-                <section className="panel workspace-section">
-                  <h2>Estimación adaptativa</h2>
-                  <AdaptiveReading
-                    result={noData ? null : state.ml?.adaptiveOD}
-                  />
-                  <p>
-                    <a href="#modelos">Recomendación ambiental y modelos</a>
-                  </p>
-                </section>
-                <section className="panel overview-chart">
-                  <h2>Tendencia del OD estimado</h2>
-                  <p>
-                    CatBoost · mg/L · estimaciones de la sesión. Los huecos
-                    indican lecturas sin estimación.
-                  </p>
-                  <Chart
-                    rows={monitorMatches ? rows : []}
-                    sensor={{
-                      key: "od_estimado_mg_l",
-                      name: "OD estimado",
-                      unit: "mg/L",
-                      decimals: 2,
-                    }}
-                  />
-                </section>
-                {!analysis.laboratoryArtifacts && (
-                  <Predictions
-                    key={analysisEnvironment}
-                    environment={analysisEnvironment}
-                    available={Boolean(analysis.artifacts?.catboost)}
-                    api={api}
-                    canSend={canSend}
-                    technical={technical}
-                    activeModels={state.ml?.activeModels}
-                  />
-                )}
-                <details open={technical}>
-                  <summary>Información técnica del modelo</summary>
-                  <p>
-                    {analysis.laboratoryArtifacts
-                      ? "CatBoost v3 calibrado · laboratorio. Usa el panel de laboratorio para seleccionar v3 como alternativa."
-                      : analysis.dataset
-                        ? `${analysis.dataset.name} · ${analysis.artifacts.version} · ${analysis.validation}`
-                        : "Dataset especializado pendiente de incorporación."}
-                  </p>
-                  <Evaluation api={api} environment={analysisEnvironment} />
-                  <ExperimentalODPanel
-                    ml={state.ml}
-                    canReference={canSend}
-                    api={api}
-                    enabled={state.ml?.activeModels?.includes("noaa")}
-                  />
-                </details>
-              </>
-            )}
-            {module === "agente" && <AgentPanel api={api} />}
+            {module === "oxigeno" && <details className="panel workspace-section">
+              <summary>Herramientas avanzadas de estimación NOAA</summary>
+              {!analysis.laboratoryArtifacts && <Predictions key={analysisEnvironment} environment={analysisEnvironment}
+                available={Boolean(analysis.artifacts?.catboost)} api={api} canSend={canSend}
+                technical={technical} activeModels={state.ml?.activeModels} />}
+              <ExperimentalODPanel ml={state.ml} canReference={canSend} api={api} enabled={state.ml?.activeModels?.includes("noaa")} />
+            </details>}
+            {module === "agente" && <AgentPanel api={api} reading={last} online={online} estimate={rows.findLast((row) => finite(row.od_estimado_mg_l))}
+              receiving={online && state.status.connected && hasPacket && !noData} />}
+            {module === "studio" && <StudioPanel api={api} />}
+            {module === "configuracion" && <section className="panel workspace-section"><h2>Servicios y diagnóstico</h2><p>Servidor · {online ? "Operativo" : "Sin respuesta"} · Motor predictivo · {state.ml?.status || "Sin confirmación"}</p><p>Receiver · {deviceLabel} · {state.serialMode === "agent" ? "Agente remoto" : "USB local"}</p><p><a href="#dispositivo">Diagnóstico de dispositivos</a> · <a href="#studio">Diagnóstico de Yaku Studio</a></p><p>Sesión · {isAdmin ? "Administrador" : "Operador"}</p>{isAdmin && <p>La administración de cuentas se realiza en la configuración local de acceso del servidor.</p>}</section>}
+            {module === "configuracion" && <MLPanel view="setup" ml={state.ml} isAdmin={isAdmin} api={api} />}
+            {module === "dispositivo" && last && <p>Voltajes ADC del último paquete · pH {last.phVoltageV ?? "—"} V · EC {last.ecVoltageV ?? "—"} V · OD {last.odVoltageV ?? "—"} V</p>}
             {module === "dispositivo" && (
               <Guidance title="Sensores y comunicación">
+                  <label>
+                    Aviso sin datos (s)
+                    <input
+                      type="number"
+                      min="5"
+                      max="3600"
+                      value={stale}
+                      onChange={(e) =>
+                        setStale(
+                          Math.max(
+                            5,
+                            Math.min(3600, Number(e.target.value) || 30),
+                          ),
+                        )
+                      }
+                    />
+                  </label>
                 <p>
                   Receiver Heltec por USB · 115200 baudios. El Sender transmite
                   mediciones por LoRa.
@@ -1628,12 +1333,12 @@ function App() {
                 </p>
               </details>
             )}
-            {(module === "configuracion" || module === "validacion") && (
+            {module === "validacion" && (
               <details>
                 <summary>
-                  Validación histórica V12/V5 y configuración del lote
+                  Validación histórica V12/V5
                 </summary>
-                <MLPanel
+                <MLPanel view="results"
                   ml={state.ml}
                   isAdmin={isAdmin}
                   canExport={canSend}
@@ -1771,10 +1476,10 @@ function App() {
                 )}
               </>
             )}
-            <footer>
+            {module !== "agente" && <footer>
               YakuToring · Proyecto universitario · Tumbes, Perú
               <span>Sin clasificación ambiental ni envío automático.</span>
-            </footer>
+            </footer>}
           </main>
         </div>
       </div>

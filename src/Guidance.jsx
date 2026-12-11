@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { interpretReading } from "./interpretation.js";
-import { oxygenSaturation } from "./environment.js";
 
 const glossary = {
   "Oxígeno disuelto":
@@ -87,8 +86,8 @@ const tour = [
   ],
   [
     "Inicia una sesión",
-    "Usa el panel de recolección para guardar hasta 100 mediciones.",
-    "iot",
+    "Abre Sesiones para configurar el objetivo y guardar mediciones.",
+    "sesiones",
   ],
   [
     "Interpreta el oxígeno",
@@ -193,53 +192,6 @@ export function ReadingsGuide({ rows }) {
           );
         })}
       </div>
-    </Guidance>
-  );
-}
-
-export function OxygenGuide({ live, last }) {
-  const result = live?.models?.catboost;
-  const value = result?.value;
-  const theoretical = oxygenSaturation(last?.temperature, last?.pressure);
-  const available = Number.isFinite(value);
-  return (
-    <Guidance
-      title="Oxígeno disuelto estimado"
-      action={
-        available
-          ? "Verifica el OD con una sonda antes de tomar decisiones sobre el ecosistema."
-          : "Comprueba temperatura, pH, presión y la validación de la conductividad. También puedes estimar con una muestra verificada."
-      }
-    >
-      <strong className="oxygen-primary">
-        {available ? `${value.toFixed(2)} mg/L` : "Sin estimación disponible"}
-      </strong>
-      <p>
-        {available
-          ? `Estimación ${result?.name || "CatBoost"} · ${live?.modelVersion || live?.version || "versión histórica"}`
-          : `CatBoost · ${live?.status || "Esperando mediciones válidas"}`}
-      </p>
-      {!available && live?.reason && <p>{live.reason}</p>}
-      {result?.error && result.error !== live?.status && <p>{result.error}</p>}
-      {available && (
-        <p>
-          La precisión en ecosistemas peruanos aún requiere validación local.
-        </p>
-      )}
-      {available && (
-        <p>
-          La conductividad del Receiver es provisional. Consulta su calibración
-          antes de interpretar el resultado.
-        </p>
-      )}
-      {Number.isFinite(theoretical) && (
-        <p>
-          Referencia teórica de agua dulce: {theoretical.toFixed(2)} mg/L.
-          Describe el equilibrio con el aire bajo la presión y temperatura
-          registradas.
-        </p>
-      )}
-      <Info term="Oxígeno disuelto" />
     </Guidance>
   );
 }

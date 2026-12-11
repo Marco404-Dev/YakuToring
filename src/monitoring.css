@@ -1,0 +1,55 @@
+/* Layout of the acquisition and archive workspace. */
+.monitor-live, .monitor-archive, .monitor-library { min-width: 0; color: var(--ink); }
+.monitor-live h2, .monitor-archive h2, .monitor-library h2 { margin: 0 0 8px; }
+.monitor-selector-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.monitor-arrows { display:flex; gap:6px; }
+.monitor-arrows button { min-width:36px; }
+.monitor-variables { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:8px 0 14px; }
+.workspace-main .monitor-variables button { min-width:0; text-align:left; display:grid; gap:2px; height:auto; background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:9px 12px; color:var(--ink); font:inherit; }
+.monitor-variables button strong { font-size:clamp(16px,2vw,25px); font-variant-numeric:tabular-nums; }
+.monitor-variables button small { font-size:12px; color:var(--muted); }
+.workspace-main .monitor-variables button[aria-pressed="true"] { border-color:var(--accent); background:var(--home-alt); }
+.monitor-workbench { display:grid; grid-template-columns:minmax(0,3fr) minmax(225px,1fr); gap:14px; }
+.monitor-plot,.monitor-stats { border-top:2px solid var(--line); background:var(--surface); min-width:0; padding:10px 12px; }
+.workspace-main .monitor-plot .observatory-chart { max-height:310px; width:100%; }
+.monitor-stats dl,.monitor-session-metrics { margin:0; }
+.monitor-stats dl > div { display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-bottom:1px solid var(--line); }
+.monitor-stats dd,.monitor-session-metrics dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; }
+.monitor-stats dt,.monitor-session-metrics dt { color:var(--muted); }
+.monitor-band { fill:var(--accent); opacity:.2; }
+.monitor-filters,.monitor-table-tools,.monitor-session-select { display:flex; align-items:end; flex-wrap:wrap; gap:8px 12px; margin:8px 0; }
+.monitor-filters label,.monitor-table-tools label,.monitor-session-select label { display:grid; gap:3px; min-width:0; }
+.monitor-filters :is(input,select),.monitor-table-tools select { max-width:100%; }
+.monitor-table { overflow:auto; max-height:clamp(180px,49vh,560px); min-width:0; border-block:1px solid var(--line); }
+.monitor-table table { width:100%; border-collapse:separate; border-spacing:0; }
+.monitor-table thead { position:sticky; inset-block-start:0; z-index:1; background:var(--home-alt); }
+.monitor-table :is(th,td) { white-space:nowrap; padding:6px 10px; font-variant-numeric:tabular-nums; }
+.monitor-table td button { min-height:29px; padding:2px 8px; }
+.monitor-column-menu { position:relative; }
+.monitor-column-menu[open] { padding:5px 8px; background:var(--home-alt); }
+.monitor-column-menu label { display:block; }
+.monitor-session-select label { flex:0 1 330px; }
+.monitor-session-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px 14px; padding:12px 0; }
+.monitor-session-metrics > div { border-block-start:1px solid var(--line); padding-top:4px; }
+.monitor-datasets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.monitor-datasets article { min-width:0; background:var(--surface); border-block-start:2px solid var(--line); padding:12px; overflow-wrap:anywhere; }
+.monitor-datasets article h3 { font-size:17px; margin:3px 0; }
+.monitor-datasets article p { margin:4px 0; }
+.monitor-dataset-dialog { width:min(1060px, 95vw); }
+@media(max-width:850px) {
+  .monitor-workbench { grid-template-columns:minmax(0,1fr); }
+  .monitor-datasets,.monitor-session-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .monitor-variables { display:flex; overflow-x:auto; scroll-snap-type:x proximity; }
+  .monitor-variables button { flex:1 0 155px; scroll-snap-align:start; }
+}
+@media(max-width:500px) {
+  .monitor-datasets { grid-template-columns:minmax(0,1fr); }
+  .monitor-table-tools button { font-size:12px; }
+  .monitor-plot { padding-inline:5px; }
+}
+
+.workspace-main .monitor-pagination { margin:6px 0; justify-content:flex-end; }
+.workspace-main .monitor-plot .observatory-chart { max-height:clamp(195px,calc(100dvh - 510px),338px); }
+.workspace-main .monitor-variables button[aria-pressed="true"] { border-block-end:3px solid var(--accent); }
+.monitor-archive .monitor-table { max-height:clamp(165px,calc(100dvh - 520px),490px); }
+.monitor-datasets article > time { display:block; }

@@ -1,0 +1,299 @@
+if(sys0<0||sys0>8)
+{
+  sys0=7
+}
+if(sys0!=sys1)
+{
+  sys1=sys0
+  sys2=0
+}
+if(sys1==0)
+{
+  if(sys2==0)
+  {
+    p0.pic=0
+  }
+  if(sys2==1)
+  {
+    p0.pic=1
+  }
+  if(sys2==2)
+  {
+    p0.pic=2
+  }
+  if(sys2==3)
+  {
+    p0.pic=3
+  }
+  if(sys2==4)
+  {
+    p0.pic=4
+  }
+  if(sys2>=8)
+  {
+    sys0=1
+    sys2=-1
+  }
+}
+if(sys1==1)
+{
+  if(sys2==0)
+  {
+    p0.pic=5
+  }
+  if(sys2==10)
+  {
+    p0.pic=6
+  }
+  if(sys2==12)
+  {
+    p0.pic=7
+  }
+  if(sys2==16)
+  {
+    p0.pic=6
+  }
+  if(sys2==18)
+  {
+    p0.pic=5
+  }
+  if(sys2==30)
+  {
+    p0.pic=8
+  }
+  if(sys2==31)
+  {
+    p0.pic=9
+  }
+  if(sys2==32)
+  {
+    p0.pic=8
+  }
+  if(sys2==33)
+  {
+    p0.pic=5
+  }
+  if(sys2>=46)
+  {
+    sys2=-1
+  }
+}
+if(sys1==2)
+{
+  if(sys2==0)
+  {
+    p0.pic=10
+  }
+  if(sys2==2)
+  {
+    p0.pic=11
+  }
+  if(sys2==4)
+  {
+    p0.pic=12
+  }
+  if(sys2==6)
+  {
+    p0.pic=13
+  }
+  if(sys2==8)
+  {
+    p0.pic=14
+  }
+  if(sys2==10)
+  {
+    p0.pic=15
+  }
+  if(sys2==12)
+  {
+    p0.pic=16
+  }
+  if(sys2==14)
+  {
+    p0.pic=17
+  }
+  if(sys2>=15)
+  {
+    sys2=-1
+  }
+}
+if(sys1==3)
+{
+  if(sys2==0)
+  {
+    p0.pic=18
+  }
+  if(sys2==2)
+  {
+    p0.pic=19
+  }
+  if(sys2==4)
+  {
+    p0.pic=20
+  }
+  if(sys2==6)
+  {
+    p0.pic=21
+  }
+  if(sys2==8)
+  {
+    p0.pic=22
+  }
+  if(sys2==10)
+  {
+    p0.pic=23
+  }
+  if(sys2==12)
+  {
+    p0.pic=24
+  }
+  if(sys2==14)
+  {
+    p0.pic=25
+  }
+  if(sys2>=15)
+  {
+    sys2=-1
+  }
+}
+if(sys1==4)
+{
+  if(sys2==0)
+  {
+    p0.pic=26
+  }
+  if(sys2==1)
+  {
+    p0.pic=27
+  }
+  if(sys2==2)
+  {
+    p0.pic=28
+  }
+  if(sys2==4)
+  {
+    p0.pic=29
+  }
+  if(sys2==5)
+  {
+    p0.pic=30
+  }
+  if(sys2==6)
+  {
+    p0.pic=31
+  }
+  if(sys2==7)
+  {
+    p0.pic=32
+  }
+  if(sys2==9)
+  {
+    p0.pic=26
+  }
+  if(sys2>=10)
+  {
+    sys2=-1
+  }
+}
+if(sys1==5)
+{
+  if(sys2==0)
+  {
+    p0.pic=33
+  }
+  if(sys2==2)
+  {
+    p0.pic=34
+  }
+  if(sys2==4)
+  {
+    p0.pic=35
+  }
+  if(sys2==13)
+  {
+    p0.pic=36
+  }
+  if(sys2>=14)
+  {
+    sys0=1
+    sys2=-1
+  }
+}
+if(sys1==6)
+{
+  if(sys2==0)
+  {
+    p0.pic=37
+  }
+  if(sys2==3)
+  {
+    p0.pic=38
+  }
+  if(sys2==6)
+  {
+    p0.pic=39
+  }
+  if(sys2==9)
+  {
+    p0.pic=40
+  }
+  if(sys2==12)
+  {
+    p0.pic=41
+  }
+  if(sys2==15)
+  {
+    p0.pic=42
+  }
+  if(sys2>=17)
+  {
+    sys2=-1
+  }
+}
+if(sys1==7)
+{
+  if(sys2==0)
+  {
+    p0.pic=43
+  }
+  if(sys2==6)
+  {
+    p0.pic=44
+  }
+  if(sys2>=11)
+  {
+    sys2=-1
+  }
+}
+if(sys1==8)
+{
+  if(sys2==0)
+  {
+    p0.pic=45
+  }
+  if(sys2==5)
+  {
+    p0.pic=46
+  }
+  if(sys2==10)
+  {
+    p0.pic=47
+  }
+  if(sys2==15)
+  {
+    p0.pic=48
+  }
+  if(sys2==20)
+  {
+    p0.pic=49
+  }
+  if(sys2==25)
+  {
+    p0.pic=50
+  }
+  if(sys2>=29)
+  {
+    sys2=-1
+  }
+}
+sys2=sys2+1

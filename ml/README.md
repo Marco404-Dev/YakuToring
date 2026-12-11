@@ -25,7 +25,7 @@ La aplicación usa los artefactos suministrados en `YakuToring_v12_Proyecto_Comp
 Node.js y Python deben ejecutarse en el PC del Receiver. Python no se instala en el Heltec ni en los celulares.
 
 ```powershell
-cd C:\Users\USER\Documents\ChatGPT\Manglar\yakutoring-app
+cd yakutoring-app
 npm install
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1
 npm run build
@@ -35,7 +35,7 @@ npm start
 El instalador crea `.venv-ml` y descarga dependencias desde PyPI. Necesita Python 3.11 o posterior; esta integración se comprobó con Python 3.13.9 de Anaconda. Si no se detecta Python:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1 -Python "C:\Users\USER\anaconda3\python.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1 -Python "python.exe"
 ```
 
 `ml/requirements.txt` conserva los rangos del proyecto original para inferencia. `ml/requirements-verified.txt` registra las seis versiones utilizadas en las pruebas. Para reproducirlas en el entorno:

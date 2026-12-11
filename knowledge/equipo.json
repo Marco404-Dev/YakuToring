@@ -1,0 +1,15 @@
+{
+  "institucion": "Universidad Peruana Cayetano Heredia",
+  "programa": "Ingeniería Informática",
+  "equipo": "Equipo 09 de Proyecto Integrador",
+  "revision": "c63bc81",
+  "integrantes": [
+    {"nombre":"Ruth Elizabeth Atiro Cobeñas","nombre_hablado":"Ruth Atiro","rol":"Líder del equipo","aporte":"SimScale: análisis de roscas y uniones de la boya.","evidencia":"Proyecto Integrador/Talleres/1.Simulacion ScimScale/ruth_atiro.md"},
+    {"nombre":"Sheila Rocío Calla Mamani","nombre_hablado":"Sheila Calla","rol":"Responsable de investigación","aporte":"SimScale: análisis del punto de anclaje inferior de la boya.","evidencia":"Proyecto Integrador/Talleres/1.Simulacion ScimScale/sheyla_calla.md"},
+    {"nombre":"Benedict Mattew Quispe Paniagua","nombre_hablado":"Mattew Quispe","rol":"Integración Hardware y Software","aporte":"SimScale: análisis estructural de la base superior con PET.","evidencia":"Proyecto Integrador/Talleres/1.Simulacion ScimScale/matew_quispe.md"},
+    {"nombre":"Marco Antonio Ancco Quispe","nombre_hablado":"Marco Ancco","rol":"Programador y Modelador","aporte":"SimScale: análisis estructural estático de la base superior.","evidencia":"Proyecto Integrador/Talleres/1.Simulacion ScimScale/marco_ancco.md"},
+    {"nombre":"Ivana Francesca Gygax Malca","nombre_hablado":"Ivana Gygax","rol":"Investigadora","aporte":"SimScale: ensayo no lineal de la pieza 2.","evidencia":"Proyecto Integrador/Talleres/1.Simulacion ScimScale/ivana_Gygax.md"}
+  ],
+  "roles_fuente": "https://github.com/Marco404-Dev/PI_Equipo_09/blob/c63bc8198784c6b0cabc67ec6c15811cac04446a/README.md#equipo",
+  "alcance":"El README asigna roles y describe el equipo como multidisciplinario. Los talleres identifican tareas concretas. No acreditan autoría exclusiva, carrera individual ni contribución individual a Yaku. El historial registra cambios por cuenta y no se usa como único indicador."
+}

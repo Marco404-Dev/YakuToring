@@ -18,7 +18,7 @@ Se agregó PyTorch (`torch>=2.6,<3`) a las dependencias de inferencia. El entorn
 
 ## Artefactos y preprocesamiento
 
-Los seis archivos se copiaron desde `C:/Users/USER/Documents/Proyectos/YakuToring_MachineLearning/models` a `ml/models/comparison` conservando estas rutas relativas.
+Los seis archivos se copiaron desde `models` a `ml/models/comparison` conservando estas rutas relativas.
 
 | Artefacto | Ruta relativa |
 | --- | --- |

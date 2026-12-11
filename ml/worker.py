@@ -203,6 +203,8 @@ def main():
                                            message.get('noConductivity', False), environment=chosen)
             elif op=='datasets_list':
                 data = datasets.list()
+            elif op=='datasets_preview':
+                data = datasets.save(message.get('name'), message.get('origin'), message.get('csv'), preview=True)
             elif op=='datasets_add':
                 data = datasets.save(message.get('name'), message.get('origin'), message.get('csv'))
             elif op=='datasets_get':

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import SessionReview from "./SessionReview.jsx";
+import { stamp } from "./HomeObservatory.jsx";
 import { profiles } from "./thresholds.js";
 
 const labels = {
@@ -36,15 +37,14 @@ export default function CollectionPanel({
     active ??
     sessions[0];
   const limit = selected?.target ?? collection?.limit ?? 100;
-  const span = selected
-    ? Date.parse(selected.lastSample) - Date.parse(selected.firstSample)
-    : 0;
-  const eta =
-    selected?.status === "active" && selected.count >= 3 && span > 0
-      ? Math.ceil(
-          ((limit - selected.count) * span) / (selected.count - 1) / 60000,
-        )
-      : null;
+  const position = sessions.findIndex(({ id }) => id === selected?.id);
+  const end = selected?.status === "active" ? Date.now() : Date.parse(selected?.endedAt || selected?.pausedAt);
+  const calendarMs = end - Date.parse(selected?.createdAt);
+  const activeMs = Number.isFinite(selected?.activeMs)
+    ? selected.activeMs + (selected.activeSince ? Math.max(0, Date.now() - Date.parse(selected.activeSince)) : 0)
+    : null;
+  const elapsed = (ms) => ms === null || !Number.isFinite(ms) || ms < 0 ? "Sin registro" :
+    `${Math.floor(ms / 3600000)} h ${Math.floor(ms / 60000) % 60} min ${Math.floor(ms / 1000) % 60} s`;
 
   async function action(route, body = {}) {
     setBusy(true);
@@ -182,63 +182,24 @@ export default function CollectionPanel({
       )}
       {selected && (
         <>
-          <label>
-            Sesión de recolección
-            <select
-              value={selected.id}
-              onChange={(event) => {
-                setSelectedId(Number(event.target.value));
-                setError("");
-              }}
-            >
-              {sessions.map((session) => (
-                <option key={session.id} value={session.id}>
-                  {session.name || name(session.id)} ·{" "}
-                  {new Date(session.createdAt).toLocaleString("es-PE", {
-                    timeZone: "America/Lima",
-                  })}{" "}
-                  · {labels[session.status]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p role="status">
-            Mediciones registradas: {selected.count} / {limit} ·{" "}
-            {labels[selected.status]} ·{" "}
-            {Math.floor((selected.count / limit) * 100)} %
-          </p>
-          <p>
-            {[
-              selected.location,
-              profiles[selected.ecosystem]?.name || selected.ecosystem,
-              selected.depth == null ? null : `${selected.depth} m`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {selected.notes && <p>{selected.notes}</p>}
-          <p>Válidas {selected.count} · Descartadas {selected.discarded ?? 0} · Última lectura{" "}
-            {selected.lastSample ? new Date(selected.lastSample).toLocaleString("es-PE", { timeZone: "America/Lima" }) : "Pendiente"}.
-            {" "}<a href="#entrenamiento">Registrar OD y entrenar</a>
-          </p>
-          <p>
-            Tiempo transcurrido:{" "}
-            {Math.max(
-              0,
-              Math.floor(
-                ((selected.status === "active"
-                  ? Date.now()
-                  : Date.parse(
-                      selected.endedAt ??
-                        selected.lastSample ??
-                        selected.createdAt,
-                    )) -
-                  Date.parse(selected.createdAt)) /
-                  60000,
-              ),
-            )}{" "}
-            min{eta !== null && ` · Tiempo restante aproximado: ${eta} min`}
-          </p>
+          <div className="monitor-session-select">
+            <button type="button" aria-label="Sesión anterior" disabled={position <= 0} onClick={() => setSelectedId(sessions[position - 1].id)}>←</button>
+            <label>Sesión<select value={selected.id} onChange={(event) => { setSelectedId(Number(event.target.value)); setError(""); }}>
+              {sessions.map((session) => <option key={session.id} value={session.id}>{session.name || name(session.id)} · {labels[session.status]}</option>)}
+            </select></label>
+            <button type="button" aria-label="Sesión siguiente" disabled={position >= sessions.length - 1} onClick={() => setSelectedId(sessions[position + 1].id)}>→</button>
+          </div>
+          <div className="observatory-heading"><h3>{selected.name || name(selected.id)}</h3></div>
+          <p>Creada el {stamp(selected.createdAt)}{selected.location && ` · ${selected.location}`}</p>
+          <dl className="monitor-session-metrics">{[
+            ["Válidas / objetivo", `${selected.count} / ${limit}`], ["Estado", labels[selected.status]], ["Descartadas", selected.discarded ?? 0],
+            ["Progreso", `${Math.floor(selected.count * 100 / limit)} %`],
+            ["Última adquisición", selected.lastSample ? stamp(selected.lastSample) : "Pendiente"],
+            ["Duración activa", elapsed(activeMs)], ["Duración calendario", elapsed(calendarMs)],
+            ["Pausa acumulada", elapsed(activeMs === null ? null : Math.max(0, calendarMs - activeMs))],
+          ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          {(selected.notes || selected.ecosystem || selected.depth != null) && <details><summary>Contexto de muestreo</summary>
+            <p>{profiles[selected.ecosystem]?.name || selected.ecosystem} {selected.depth != null && ` · ${selected.depth} m`}</p><p>{selected.notes}</p></details>}
           <progress
             aria-label="Mediciones registradas"
             value={selected.count}
@@ -264,6 +225,7 @@ export default function CollectionPanel({
             <button type="button" onClick={() => onShowHistory(selected.id)}>
               Ver mediciones
             </button>
+            <details><summary>Exportación y otras acciones</summary>
             {canManage && ["active", "paused"].includes(selected.status) && (
               <button
                 disabled={busy}
@@ -299,13 +261,16 @@ export default function CollectionPanel({
                 Reporte PDF
               </button>
             )}
+            <a href="#entrenamiento">Registrar OD de referencia</a>
+            </details>
             {selected.count > 0 && !["active"].includes(selected.status) && (
+              <details><summary>Herramientas avanzadas</summary><p>Demostración con registros guardados.</p>
               <button
                 disabled={!connection.includes("desconectado")}
                 onClick={() => setReview({ id: selected.id, mode: "demo" })}
               >
                 Modo demostración
-              </button>
+              </button></details>
             )}
           </div>
           {!canManage && (
@@ -315,6 +280,7 @@ export default function CollectionPanel({
           )}
         </>
       )}
+      {!selected && <p>Aún no hay sesiones de adquisición. Usa Nueva sesión para crear una.</p>}
       {review && (
         <SessionReview
           api={api}

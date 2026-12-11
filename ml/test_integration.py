@@ -28,7 +28,7 @@ class Integration(unittest.TestCase):
   try:self.assertEqual(restored.predict(sample('2020-01-01T06:00:00.000Z'),'SIMULADO-comparacion')['model'],'V12')
   finally:restored.db.close()
   evidence={'simulated':True,'source':'inferencias reales de artefacto entrenado; entradas sintéticas explícitas','modelSha256':self.engine.model_hash,'v5':actual[0],'v12':actual[-1],'maxDifferenceOriginal':float(np.max(np.abs(np.array([r['predictionMgL'] for r in actual])-expected.OD_estimado_mg_L.to_numpy())))}
-  target=Path(__file__).resolve().parents[1]/'verification/ml-inference-simulated.json';target.write_text(json.dumps(evidence,indent=2,ensure_ascii=False),encoding='utf8')
+  target=Path(__file__).resolve().parents[1]/'verification/ml-inference-simulated.json';target.parent.mkdir(parents=True,exist_ok=True);target.write_text(json.dumps(evidence,indent=2,ensure_ascii=False),encoding='utf8')
  def test_no_reference_or_voltage_as_feature(self):
   a=sample('2020-02-01T12:00:00.000Z',odVoltageV=.1,OD_Hach_mg_L=1)
   b={**a,'odVoltageV':3,'OD_Hach_mg_L':20}

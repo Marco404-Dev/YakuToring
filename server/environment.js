@@ -1,3 +1,4 @@
+import express from "express";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -90,9 +91,26 @@ export async function installEnvironmentRoutes(app, root, permissions, ml) {
   app.get("/api/environment/datasets", permissions.sender, async (_, res) => {
     res.json(await ml.request("datasets_list"));
   });
+  const library = {
+    "hach-upch": { name: "Mediciones admitidas Hach UPCH", file: "evidence/laboratorio/mediciones_admitidas.csv", version: "Evidencia V3" },
+    "campana-upch": { name: "Lecturas de laboratorio UPCH", file: "data/lab-upch-v3/lecturas.csv", version: "UPCH V3" },
+  };
+  app.get("/api/environment/catalog-data/:key", permissions.sender, async (req, res) => {
+    if (!Object.hasOwn(library, req.params.key)) return res.status(404).json({ error: "Fuente no disponible." });
+    const entry = library[req.params.key];
+    const csv = await readFile(path.join(root, "ml", entry.file), "utf8");
+    if (req.query.original === "1") return res.attachment(entry.file.split("/").at(-1)).type("text/plain; charset=utf-8").send(csv);
+    res.json({ ...await ml.request("datasets_preview", { name: entry.name, origin: "Laboratorio", csv }), version: entry.version });
+  });
+  const datasetJson = express.json({ limit: "2mb" });
+  app.post("/api/environment/datasets/preview", permissions.sender, datasetJson, async (req, res) => {
+    const { name, origin, csv } = req.body ?? {};
+    res.json(await ml.request("datasets_preview", { name, origin, csv }));
+  });
   app.post(
     "/api/environment/datasets",
     permissions.sender,
+    datasetJson,
     async (req, res) => {
       const { name, origin, csv } = req.body ?? {};
       res

@@ -1,7 +1,13 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { display, finite, sensors } from "./sensors.js";
+import Validation from "./LaboratoryValidation.jsx";
+import PhysicalOxygen from "./PhysicalOxygen.jsx";
+import { EstimateOxygen, ModelComparison } from "./OxygenML.jsx";
 import modelRanges from "../config/home-model-ranges.json";
-import "./home.css";
+import {
+  Equilibrium, History, LiveMonitor, LoRa, SensorStrip, Station,
+  mergeObservations, stamp, useAssistant, useHomeHistory,
+} from "./HomeObservatory.jsx";
 
 const validation = {
   experimental: "Experimental",
@@ -19,47 +25,6 @@ const ecosystemModels = [
   ["rookery_bay", "Rookery Bay"],
   ["laboratorio_upch", "Laboratorio UPCH V3"],
 ];
-const paths = {
-  temperature: "M10 13V5a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0zm2 1v3",
-  ph: "M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8",
-  conductivity: "m13 2-8 12h6l-1 8 9-12h-6z",
-  pressure: "M4 18a9 9 0 1 1 16 0H4zm8-3 4-5",
-};
-
-function Trend({ readings }) {
-  if (readings.length < 2) return <p className="home-trend-empty">En espera de dos estimaciones recientes del mismo modelo.</p>;
-  const low = Math.min(...readings);
-  const high = Math.max(...readings);
-  const range = Math.max(high - low, .05);
-  const line = readings.map((value, index) =>
-    `${10 + index * 280 / (readings.length - 1)},${65 - 50 * (value - low) / range}`).join(" ");
-  return <figure className="home-trend">
-    <figcaption>Tendencia reciente · mg/L</figcaption>
-    <svg viewBox="0 0 300 75" role="img" aria-label={`Tendencia de OD entre ${low.toFixed(2)} y ${high.toFixed(2)} mg/L`}>
-      <path d="M10 15H290 M10 40H290 M10 65H290" className="home-gridline" />
-      <polyline points={line} vectorEffect="non-scaling-stroke" />
-    </svg>
-    <div><span>{low.toFixed(2)} mín.</span><span>{high.toFixed(2)} máx.</span></div>
-  </figure>;
-}
-
-function SimilarityRing({ percent }) {
-  const available = finite(percent);
-  return <div className="home-similarity-ring"
-    role={available ? "meter" : undefined}
-    aria-label="Similitud ambiental"
-    aria-valuemin={available ? 0 : undefined}
-    aria-valuemax={available ? 100 : undefined}
-    aria-valuenow={available ? percent : undefined}>
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <circle className="home-ring-track" cx="50" cy="50" r="44" />
-      {available && <circle className="home-ring-fill" cx="50" cy="50" r="44" pathLength="100"
-        style={{ "--ring-offset": 100 - percent }} />}
-    </svg>
-    <div className="home-ring-caption"><b>{available ? similarity(percent) : "—"}</b><small>Similitud</small></div>
-  </div>;
-}
-
 function SimilarityExplanation({ model, score, last, reason, preview }) {
   const bounds = modelRanges[model.key];
   const variables = sensors.filter(({ key }) => bounds?.[key] && finite(last?.[key]));
@@ -126,59 +91,7 @@ function ModelSimilarityComparison({ models, ranking, exploratory = [], last }) 
   </ul>;
 }
 
-function Recommended({ recommendation, models, adaptive, catalog, legacy, exploratory, last, labSuggestion, onChoose, displayed }) {
-  const detailId = useId();
-  const ranking = adaptive?.ranking || [];
-  const displayedPreview = exploratory?.some((model) => model === displayed);
-  const current = models.find((item) => item.key === displayed?.key);
-  const outside = ranking.filter((model) => model.ood).length;
-  const matchLevel = recommendation?.compatibility >= 100 * Math.exp(-.25) ? "alta" : "moderada";
-  const unavailable = catalog?.models ? Math.max(0, models.length - ranking.length) : null;
-  return <section className="home-recommended" aria-labelledby="home-recommendation">
-    <h2 id="home-recommendation">Modelo recomendado</h2>
-    <strong>{recommendation?.name || (labSuggestion ? "Sugerencia exploratoria" : "Ningún modelo recomendado")}</strong>
-    <div className={`home-match${displayed?.ood ? " home-match-outside" : ""}`}>
-      <SimilarityRing percent={displayed?.compatibility} />
-      <div>
-        {displayed && <>
-          {!recommendation && <small>{displayed === legacy ? "Modelo de respaldo" : "Mayor similitud calculada"}</small>}
-          {!recommendation && <b>{displayed.name}</b>}
-          <span className="home-match-status">{displayed === legacy ? "Similitud sin calcular" : displayed.ood ? "Fuera del perfil"
-            : recommendation ? `Compatibilidad ${matchLevel}` : "Dentro del perfil"}</span>
-        </>}
-        <p>{recommendation
-          ? recommendation.status === "evaluated" ? "Recomendación exploratoria. Validación local pendiente." : "La lectura encaja en el perfil del modelo."
-          : labSuggestion ? `${labSuggestion.name} encaja en el perfil de esta prueba de laboratorio. Su validación independiente sigue pendiente.`
-          : displayed && displayed !== legacy && displayed.ood ? "El modelo más parecido quedó fuera de su perfil. Su estimación es una extrapolación."
-          : outside && outside === ranking.length ? (outside === 1 ? "El único modelo con similitud calculada quedó fuera de su perfil." : "Todos los modelos comparados quedaron fuera de sus perfiles.")
-            : ranking.length ? "Los modelos dentro del perfil aún carecen del respaldo requerido para una recomendación automática."
-              : catalog?.error ? "Catálogo no disponible." : "En espera de lecturas comparables."}</p>
-        {displayedPreview && <small className="home-preview-label">Comparación exploratoria · EC a 25 °C asumida</small>}
-      </div>
-    </div>
-    {!recommendation && labSuggestion && <button className="home-lab-choice" type="button" onClick={() => onChoose(labSuggestion.key)}>
-      Usar {labSuggestion.name} en modo manual
-    </button>}
-    {adaptive && unavailable !== null && <p className="home-match-count">
-      {ranking.length} de {models.length} comparados en vivo{unavailable > 0 && ` · ${unavailable} sin comparar en vivo`}
-    </p>}
-    {displayed === legacy && legacy && <p>Se muestra el respaldo porque aún no hay una comparación de similitud.</p>}
-    <details className="home-explanation">
-      <summary aria-controls={detailId}>{recommendation ? "¿Por qué este modelo?" : "¿Por qué no hay recomendación?"}</summary>
-      <div id={detailId}>
-        {recommendation ? <>
-          <p>{recommendation.name} quedó dentro de su perfil. El motor prioriza el estado de validación, el error local disponible y la similitud.</p>
-          <p>Variables comparadas: temperatura, pH, conductividad{current?.features?.length === 3 ? "" : " y presión cuando el modelo la requiere"}.</p>
-          <p>La compatibilidad se considera alta cuando la distancia mediana es de hasta la mitad del radio del perfil.</p>
-        </> : <p>Para recomendar un modelo, el motor verifica el rango de entrenamiento, el tipo de conductividad y la validación. Puede haber similitud y aun así quedar fuera del rango de alguna variable.</p>}
-        {catalog?.models && <ModelSimilarityComparison models={models} ranking={ranking} exploratory={exploratory} last={last} />}
-        <p>El porcentaje indica cuánto se parece el entorno a los datos de entrenamiento. Consulta el error histórico en <a href="#modelos">Modelos predictivos</a>.</p>
-      </div>
-    </details>
-  </section>;
-}
-
-function ProbeReference({ api, current, stream }) {
+function ProbeReference({ api, current, stream, onSaved }) {
   const [frozen, setFrozen] = useState(null);
   const [od, setOD] = useState("");
   const [sample, setSample] = useState("");
@@ -192,15 +105,22 @@ function ProbeReference({ api, current, stream }) {
   async function save(event) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
+    const observedAt = new Date(String(fields.get("observed")) + "-05:00");
+    if (!finite(+observedAt) || Math.abs(+observedAt - Date.parse(frozen.reading.at)) > 900000) {
+      setError("La medición de la sonda debe corresponder a la muestra y estar a menos de 15 minutos de la captura.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       setSaved(await api("adaptive/home-reference", {
         stream: frozen.stream, readingId: frozen.reading.id, model: frozen.model,
         predictionMgL: frozen.predictionMgL, assumed: frozen.assumed,
-        odMgL: Number(od), group: sample, observedAt: frozen.observedAt,
+        odMgL: Number(od), group: sample, observedAt: observedAt.toISOString(),
         addToTraining: fields.has("train"),
       }));
+      onSaved({ odMgL: Number(od), observedAt: observedAt.toISOString(), model: frozen.model,
+        predictionMgL: frozen.predictionMgL, assumed: frozen.assumed, record: sample });
       setPrevious({ stream: frozen.stream, code: sample });
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -211,7 +131,7 @@ function ProbeReference({ api, current, stream }) {
       const now = new Date();
       const date = now.toLocaleDateString("sv-SE", { timeZone: "America/Lima" });
       const code = `M-${date}-${crypto.randomUUID().slice(0, 8)}`;
-      setFrozen({ ...current, stream, observedAt: now.toISOString(), code });
+      setFrozen({ ...current, stream, code });
       setSample(code);
       setOD("");
       setSaved(null);
@@ -224,6 +144,9 @@ function ProbeReference({ api, current, stream }) {
       {saved ? <p role="status">Diferencia guardada: {saved.differenceMgL.toFixed(2)} mg/L.
         {saved.training && " Referencia añadida a la campaña."}</p> :
         <form onSubmit={save}>
+          <label>Fecha y hora de la sonda (Lima)
+            <input name="observed" type="datetime-local" step="1" required />
+          </label>
           <label>OD medido en esa misma muestra (mg/L)
             <input value={od} onChange={(event) => setOD(event.target.value)} type="number" min="0" max="50" step="any" required />
           </label>
@@ -241,10 +164,50 @@ function ProbeReference({ api, current, stream }) {
         </form>}
       <button type="button" disabled={busy} onClick={() => setFrozen(null)}>{saved ? "Registrar otra muestra" : "Cancelar"}</button>
     </>}
+    {!current && !frozen && <small>Se necesita un paquete de la sesión con una estimación vinculada. Para muestras archivadas, usa <a href="#validacion">Validación experimental</a>.</small>}
   </section>;
 }
 
-export default function HomeDashboard({ api, adaptive, live, last, online, receiving, attention = [], stream }) {
+export default function HomeDashboard({ api, adaptive, live, last, online, receiving, attention = [],
+  stream, rows = [], now = Date.now(), receiver, connectedAt, connecting, mlStatus, experiments = [],
+  page = "resumen", canManage = false }) {
+  const [variable, setVariable] = useState("temperature");
+  const [period, setPeriod] = useState("1h");
+  const [range, setRange] = useState(null);
+  const [salinity, setSalinity] = useState(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem("yakutoring-salinity-scenario"));
+      return finite(value) && value >= 0 && value <= 40 ? value : null;
+    } catch { return null; }
+  });
+  function updateSalinity(value) {
+    setSalinity(value);
+    try { localStorage.setItem("yakutoring-salinity-scenario", JSON.stringify(value)); } catch {}
+  }
+  const [savedReference, setSavedReference] = useState(null);
+  const chartRef = useRef(null);
+  const assistant = useAssistant(api, online && page === "resumen");
+  const readArchive = ["resumen", "iot", "evolucion", "fisica", "validacion", "modelos", "comparacion", "oxigeno"].includes(page);
+  const recent = useHomeHistory(api, online && readArchive, "1h");
+  const archive = useHomeHistory(api, online && page === "evolucion" && period !== "1h", period, period === "custom" ? range : null);
+  const history = period === "1h" ? recent : archive;
+  const sessionRows = rows.length ? rows : last ? [last] : [];
+  const sensorRows = mergeObservations(recent.latest || [], sessionRows);
+  const plotRows = mergeObservations(history.rows || [], sessionRows.map((row) => ({
+    ...row, ...(row.od_model ? { model: row.od_model, modelName: row.od_model_name } : {}),
+  })));
+  const experimentReference = experiments.flatMap(({ samples }) => samples || [])
+    .filter(({ reference, referenceAt }) => finite(reference) && finite(Date.parse(referenceAt)))
+    .reduce((latest, item) => !latest || Date.parse(item.referenceAt) > Date.parse(latest.referenceAt) ? item : latest, null);
+  const measured = experimentReference && {
+    odMgL: experimentReference.reference,
+    record: experimentReference.metadata?.code || experimentReference.id,
+    observedAt: experimentReference.referenceAt,
+    predictionMgL: experimentReference.prediction?.models?.catboost?.value,
+    model: experimentReference.prediction?.models?.catboost?.name || "CatBoost",
+  };
+  const reference = [savedReference, recent.reference, measured].filter(Boolean)
+    .sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt))[0];
   const [catalog, setCatalog] = useState(null);
   const [retry, setRetry] = useState(0);
   const [selection, setSelection] = useState(() => {
@@ -253,10 +216,9 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
       return saved === "laboratorio_upch@v1" ? "auto" : saved || "auto";
     } catch { return "auto"; }
   });
-  const [series, setSeries] = useState([]);
   const [preview, setPreview] = useState(null);
   useEffect(() => {
-    if (!online) return;
+    if (!online || mlStatus === "starting" || !["modelos", "comparacion", "oxigeno", "clustering"].includes(page)) return;
     let active = true;
     async function refresh() {
       try {
@@ -269,13 +231,13 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
     refresh();
     const timer = setInterval(refresh, 30000);
     return () => { active = false; clearInterval(timer); };
-  }, [api, online, retry]);
+  }, [api, online, retry, mlStatus, page]);
   const models = catalog?.models?.filter((model) => model.enabled) || [];
   const ranking = adaptive?.ranking || [];
   const candidates = new Map(ranking.map((model) => [model.key, model]));
   const recommendation = candidates.get(adaptive?.recommended);
   const { at, temperature, ph, conductivity, pressure } = last || {};
-  const previewReady = receiving && Boolean(at) && [temperature, ph, conductivity].every(finite);
+  const previewReady = ["resumen", "clustering", "validacion"].includes(page) && receiving && Boolean(at) && [temperature, ph, conductivity].every(finite);
   const previewResult = previewReady && preview?.at === at ? preview : null;
   const exploratory = new Map((previewResult?.ranking || []).map((item) => [item.key, item]));
   const upchKey = candidates.has("laboratorio_upch@v3") ? "laboratorio_upch@v3" : "laboratorio_upch@v2";
@@ -305,6 +267,7 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
   } : null;
   const automatic = selection === "auto";
   const automaticModel = adaptive?.automaticSelected;
+  const operational = legacy?.key === "laboratorio_hach@v3_calibrado" ? legacy : adaptive?.selected || legacy;
   const closest = [...new Map([...exploratory, ...candidates]).values()]
     .filter((model) => finite(model.compatibility))
     .reduce((best, model) => !best || model.compatibility > best.compatibility ? model : best, null);
@@ -316,122 +279,105 @@ export default function HomeDashboard({ api, adaptive, live, last, online, recei
       || exploratory.get(selection));
   const assumedSelection = selected && selected === exploratory.get(selected.key);
   const value = selected?.predictionMgL;
-  const activeKey = selected?.key || selection;
   const updatedAt = finite(value) ? last?.at : null;
-  useEffect(() => {
-    if (!updatedAt || !finite(value)) {
-      setSeries((old) => old.length ? [] : old);
-      return;
-    }
-    setSeries((old) => {
-      const latest = old.at(-1);
-      if (latest?.at === updatedAt && latest.key === activeKey) return old;
-      const series = latest?.key === activeKey && updatedAt > latest.at ? old : [];
-      return [...series.slice(-29), { at: updatedAt, key: activeKey, value }];
-    });
-  }, [activeKey, updatedAt, value]);
   function choose(key) {
     setSelection(key);
     try { localStorage.setItem(preferenceKey, key); } catch {}
   }
-  const manualKey = automatic ? (displayed?.key || models[0]?.key) : selection;
-  const warning = !online ? "Servidor sin conexión. Las lecturas visibles corresponden a la última recepción."
-    : !receiving ? "En espera de datos del Receiver. Revisa la conexión para actualizar la estimación."
-    : selected?.ood ? "Las condiciones actuales están fuera del perfil del modelo. Conviene recolectar mediciones locales."
-    : selected?.status === "experimental" && finite(value) ? "Estimación experimental pendiente de validación local."
-    : !finite(value) && !finite(last?.conductivity) ? "Falta la lectura de conductividad para estimar el oxígeno disuelto."
-    : !finite(value) && adaptive?.warning ? "No hay una recomendación automática suficientemente respaldada. Puedes recolectar mediciones locales."
-    : !finite(value) ? "Sin estimación disponible para la última lectura. Revisa las entradas y el estado de calibración."
-    : attention.length ? `${attention.length} hallazgos en las lecturas recientes.`
-    : selected?.status === "evaluated" ? "Estimación basada en evaluación histórica. Validación local pendiente."
-    : "Sin alertas recientes.";
-  return <div className="home-dashboard">
-    <div className="home-overview">
-      <section className="home-hero" aria-labelledby="home-od">
-        <div className="home-od">
-          <h2 id="home-od">Oxígeno disuelto estimado</h2>
-          <div className="home-value">
-            <strong key={finite(value) ? value.toFixed(2) : "empty"}>{finite(value) ? value.toFixed(2) : "—"}</strong>
-            <span>mg/L</span>
-          </div>
-          <p>{selected?.name || "Sin estimación disponible"}</p>
-          {selected && !finite(value) && <p>Sin estimación para esta lectura.</p>}
-          <div className="home-update">
-            {receiving && <span className="home-pulse" aria-hidden="true" />}
-            {updatedAt ? <time dateTime={updatedAt}>Actualizado a las {time.format(new Date(updatedAt))}</time>
-              : receiving ? "Sensores en tiempo real" : "En espera de lecturas"}
-          </div>
-          {finite(value) && <span className="home-model-status">{validation[selected.status]} · {automatic
+  const historicalEstimate = sensorRows.findLast((row) => finite(row.od_estimado_mg_l));
+  const missingPredictionInputs = [
+    [temperature, "temperatura"], [ph, "pH"], [conductivity, "conductividad"],
+  ].filter(([input]) => !finite(input)).map(([, label]) => label);
+  const referenceRow = sessionRows.findLast((row) => finite(row.od_estimado_mg_l) && Number.isSafeInteger(row.id));
+  const eligibleReference = updatedAt && receiving ? {
+    reading: last, name: selected.name, model: selected.key, predictionMgL: value, assumed: assumedSelection,
+  } : referenceRow ? {
+    reading: referenceRow, name: referenceRow.od_model_name || "CatBoost de la estación",
+    model: referenceRow.od_model || (live?.environment === "laboratorio" ? "laboratorio_hach@v3_calibrado" : "apalachicola_bay@catboost-07"),
+    predictionMgL: referenceRow.od_estimado_mg_l,
+  } : null;
+  const latestPhysical = sensorRows.findLast((row) => finite(row.temperature) && finite(row.pressure));
+  if (page === "fisica") return <div className="home-dashboard">
+    <PhysicalOxygen last={last} latest={latestPhysical} receiving={receiving} onSaveSalinity={updateSalinity} />
+  </div>;
+  if (page === "validacion") return <div className="home-dashboard">
+    <Validation reference={reference} />
+    <section className="observatory-panel" aria-labelledby="modelo-sonda">
+      <h2 id="modelo-sonda">Registrar OD de referencia</h2>
+      <ProbeReference api={api} stream={stream} onSaved={setSavedReference} current={online ? eligibleReference : null} />
+    </section>
+  </div>;
+  if (page.startsWith("lora")) return <div className="home-dashboard home-radio-page">
+    <LoRa api={api} view={page} rows={sessionRows} receiving={receiving} receiver={receiver} connectedAt={connectedAt} online={online} />
+  </div>;
+  if (page === "iot") return <div className="home-dashboard">
+    <LiveMonitor rows={sessionRows} available={sensorRows} receiving={receiving} now={now}
+      estimate={historicalEstimate} variable={variable} setVariable={setVariable} />
+  </div>;
+  if (page === "evolucion") return <div className="home-dashboard">
+    <History chartRef={chartRef} rows={plotRows} recentRows={sensorRows} variable={variable} setVariable={setVariable} period={period}
+      setPeriod={setPeriod} range={range} setRange={setRange} history={history} salinity={salinity} now={now} />
+  </div>;
+  if (page === "clustering") return <div className="home-dashboard">
+    <section className="observatory-panel" aria-labelledby="ecosystems-heading">
+      <h2 id="ecosystems-heading">Aplicabilidad por ecosistema</h2>
+      <p>La similitud indica cercanía ambiental al dominio de entrenamiento. Revisa los rangos de cada perfil para interpretar la extrapolación.</p>
+      <ModelSimilarityComparison models={models} ranking={ranking} exploratory={previewResult?.ranking} last={last} />
+    </section>
+  </div>;
+  if (page === "modelos" || page === "comparacion") return <ModelComparison api={api} catalog={catalog}
+    onCatalog={setCatalog} retry={() => setRetry((old) => old + 1)} canManage={canManage} rows={sensorRows}
+    operational={receiving ? operational : null} selection={selection} choose={choose} />;
+  if (page === "oxigeno") return <EstimateOxygen api={api} catalog={catalog} last={last} latest={sensorRows.findLast((row) => [row.temperature, row.ph, row.conductivity].every(finite)) || sensorRows.at(-1)} receiving={receiving} />;
+
+  return <div className="home-dashboard home-executive">
+    <Station online={online} receiver={receiver} receiving={receiving} connecting={connecting}
+      mlStatus={mlStatus} assistant={assistant} loaded={Boolean(stream)} />
+    <section aria-labelledby="home-od">
+      <div className="observatory-heading"><h2 id="home-od">Oxígeno disuelto</h2></div>
+      <div className="observatory-oxygen">
+        <Equilibrium last={latestPhysical} salinity={salinity} setSalinity={updateSalinity} summary
+          receiving={receiving && new Date(latestPhysical?.at).getTime() === Date.parse(last?.at)} />
+        <article className="observatory-od">
+          <h3>Oxígeno disuelto estimado</h3>
+          {finite(value) ? <div className="home-value"><strong>{value.toFixed(2)}</strong> <span>mg/L</span></div>
+                        : historicalEstimate ? <>
+              <p className="observatory-measure"><strong>{historicalEstimate.od_estimado_mg_l.toFixed(2)}</strong> mg/L</p>
+              <p>Última estimación registrada · {historicalEstimate.modelName || "CatBoost de la estación"}</p>
+              <time dateTime={historicalEstimate.at}>{stamp(historicalEstimate.at)}</time>
+            </> : <p className="observatory-measure">Sin estimación disponible</p>}
+          {finite(value) ? <p>{selected.name}</p> : <p role="status">{receiving
+            ? missingPredictionInputs.length
+              ? `Sin estimación en vivo. Campos ausentes en el último paquete: ${missingPredictionInputs.join(", ")}.`
+              : "En espera de una estimación del motor para el último paquete."
+            : "En espera de una lectura reciente del Receiver."}</p>}
+          {updatedAt && <time dateTime={updatedAt}>{stamp(updatedAt)}</time>}
+          {finite(value) && <p>{validation[selected.status]} · {automatic
             ? selected === legacy ? "Respaldo automático" : selected.key === automaticModel?.key && !selected.ood
               ? "Automático" : "Vista exploratoria"
-            : assumedSelection ? "Manual exploratorio" : "Manual"}
-            {selected.ood && " · Fuera del perfil"}{assumedSelection && " · EC a 25 °C asumida"}</span>}
-        </div>
-        <Trend readings={finite(value) && series.at(-1)?.key === activeKey ? series.map((item) => item.value) : []} />
-      </section>
-      <ProbeReference api={api} stream={stream} current={updatedAt && receiving ? {
-        reading: last, name: selected.name, model: selected.key, predictionMgL: value, assumed: assumedSelection,
-      } : null} />
-      <Recommended recommendation={recommendation} models={models} adaptive={adaptive} catalog={catalog} legacy={legacy}
-        exploratory={previewResult?.ranking} last={last} labSuggestion={labSuggestion} onChoose={choose} displayed={displayed} />
-    </div>
-    <section className="home-engine" aria-labelledby="home-engine">
-      <div className="home-engine-heading">
-        <h2 id="home-engine">Motor predictivo</h2>
-        <div className="home-mode" role="group" aria-label="Modo de selección">
-          <button type="button" aria-pressed={automatic} onClick={() => choose("auto")}>Automático</button>
-          <button type="button" aria-pressed={!automatic} disabled={!manualKey || !models.length} onClick={() => choose(manualKey)}>Manual</button>
-        </div>
+            : selected.key === operational?.key && !assumedSelection ? "Coincide con el operativo" : "Exploración manual"}
+            {selected.ood ? " · Fuera del perfil (extrapolación)" : finite(selected.compatibility) ? " · Dentro del perfil" : " · Extrapolación sin determinar"}
+            {assumedSelection && " · EC a 25 °C asumida"}
+          </p>}
+          <a href="#modelos">Abrir análisis predictivo</a>
+        </article>
+        <article className="observatory-od">
+          <h3>OD medido · Sonda de referencia</h3>
+          {reference ? <>
+            <p className="observatory-measure"><strong>{reference.odMgL.toFixed(2)}</strong> mg/L</p>
+            <time dateTime={reference.observedAt}>{stamp(reference.observedAt)}</time>
+            {reference.record && <p>Registro · {reference.record}</p>}
+            {finite(reference.predictionMgL) && <p>En esa muestra · {reference.predictionMgL.toFixed(2)} mg/L estimados · {reference.model}
+              {reference.assumed && " · EC a 25 °C asumida"}</p>}
+          </> : <p className="observatory-measure">Sin medición registrada</p>}
+          <a href="#validacion">Registros y mediciones de referencia</a>
+        </article>
       </div>
-      {previewResult?.error && <p role="status">No se pudo actualizar la comparación exploratoria. Se reintentará con la siguiente lectura.</p>}
-      {!automatic && <label className="home-select">Modelo para esta vista
-        <select value={selection} onChange={(event) => choose(event.target.value)}>
-          {!models.some((model) => model.key === selection) && <option value={selection}>Modelo no disponible</option>}
-          {models.map((model) => <option key={model.key} value={model.key}>{model.name} · {model.version}</option>)}
-        </select>
-      </label>}
-      {catalog?.error ? <p>No se pudo cargar el catálogo. <button onClick={() => setRetry((old) => old + 1)}>Reintentar</button></p>
-        : !catalog ? <p role="status">{online ? "Cargando modelos…" : "Catálogo en espera de conexión."}</p>
-        : !models.length ? <p>No hay modelos habilitados.</p>
-        : <details className="home-models" open>
-          <summary>Comparar modelos disponibles · {models.length}</summary>
-          <ul className="home-model-list">
-            {models.map((model) => {
-              const candidate = candidates.get(model.key) || (legacy?.key === model.key ? legacy : null);
-              const example = exploratory.get(model.key);
-              const shown = candidate && finite(candidate.compatibility) ? candidate : example || candidate;
-              const isPreview = shown && shown === example;
-              return <li key={model.key}>
-                <div>
-                  <strong>{model.name}</strong>
-                  <small>{model.environment} · {model.source?.split("SHA-256")[0].trim()}</small>
-                </div>
-                <div>
-                  <span>{recommendation?.key === model.key ? "Recomendado · " : ""}
-                    {model.key === "apalachicola_bay@catboost-07" ? "Respaldo · " : ""}
-                    {validation[model.status]}</span>
-                  <small>{shown?.ood ? "Fuera del perfil · " : ""}
-                    {finite(shown?.compatibility) ? `${similarity(shown.compatibility)} de similitud` : "Similitud sin calcular"}</small>
-                  {isPreview && <small className="home-preview-label">Exploratorio · EC a 25 °C asumida</small>}
-                </div>
-                <strong>{finite(shown?.predictionMgL) ? `${shown.predictionMgL.toFixed(2)} mg/L` : "Sin estimación"}</strong>
-              </li>;
-            })}
-          </ul>
-        </details>}
     </section>
-    <section aria-label="Sensores principales" className="home-sensors">
-      {sensors.map((sensor) => <div className="home-sensor" key={sensor.key}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[sensor.key]} /></svg>
-        <div><h2>{sensor.name}</h2>
-          <strong>{display(last?.[sensor.key], sensor.key)}</strong> <span>{finite(last?.[sensor.key]) && sensor.unit}</span>
-        </div>
-      </div>)}
-    </section>
-    <div className="home-banner" role="status">
-      <span>{warning}</span>
-      {attention.length > 0 && <a href="#anomalias">Revisar alertas</a>}
-      {selected?.ood && <a href="#sesiones">Recolectar mediciones</a>}
-    </div>
+    <SensorStrip rows={sensorRows} receiving={receiving} last={last} now={now} summary />
+    <nav className="home-shortcuts" aria-label="Explorar el observatorio">
+      <a href="#lora">Telemetría LoRa</a><a href="#historial">Historial de mediciones</a>
+      {attention.length > 0 && <a href="#anomalias">{attention.length} hallazgos recientes</a>}
+    </nav>
   </div>;
 }

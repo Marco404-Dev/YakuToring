@@ -1,0 +1,340 @@
+{
+  "tick_ms": 80,
+  "picture_count": 51,
+  "states": [
+    {
+      "id": 0,
+      "name": "STARTUP",
+      "frames": [
+        {
+          "picture_id": 0,
+          "file": "000_startup.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 1,
+          "file": "001_startup.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 2,
+          "file": "002_startup.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 3,
+          "file": "003_startup.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 4,
+          "file": "004_startup.png",
+          "ticks": 5
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "IDLE",
+      "frames": [
+        {
+          "picture_id": 5,
+          "file": "005_idle.png",
+          "ticks": 10
+        },
+        {
+          "picture_id": 6,
+          "file": "006_idle.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 7,
+          "file": "007_idle.png",
+          "ticks": 4
+        },
+        {
+          "picture_id": 6,
+          "file": "006_idle.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 5,
+          "file": "005_idle.png",
+          "ticks": 12
+        },
+        {
+          "picture_id": 8,
+          "file": "008_idle.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 9,
+          "file": "009_idle.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 8,
+          "file": "008_idle.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 5,
+          "file": "005_idle.png",
+          "ticks": 14
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "LISTENING",
+      "frames": [
+        {
+          "picture_id": 10,
+          "file": "010_listening.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 11,
+          "file": "011_listening.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 12,
+          "file": "012_listening.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 13,
+          "file": "013_listening.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 14,
+          "file": "014_listening.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 15,
+          "file": "015_listening.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 16,
+          "file": "016_listening.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 17,
+          "file": "017_listening.png",
+          "ticks": 2
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "THINKING",
+      "frames": [
+        {
+          "picture_id": 18,
+          "file": "018_thinking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 19,
+          "file": "019_thinking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 20,
+          "file": "020_thinking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 21,
+          "file": "021_thinking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 22,
+          "file": "022_thinking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 23,
+          "file": "023_thinking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 24,
+          "file": "024_thinking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 25,
+          "file": "025_thinking.png",
+          "ticks": 2
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "SPEAKING",
+      "frames": [
+        {
+          "picture_id": 26,
+          "file": "026_speaking.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 27,
+          "file": "027_speaking.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 28,
+          "file": "028_speaking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 29,
+          "file": "029_speaking.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 30,
+          "file": "030_speaking.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 31,
+          "file": "031_speaking.png",
+          "ticks": 1
+        },
+        {
+          "picture_id": 32,
+          "file": "032_speaking.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 26,
+          "file": "026_speaking.png",
+          "ticks": 2
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "HAPPY",
+      "frames": [
+        {
+          "picture_id": 33,
+          "file": "033_happy.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 34,
+          "file": "034_happy.png",
+          "ticks": 2
+        },
+        {
+          "picture_id": 35,
+          "file": "035_happy.png",
+          "ticks": 9
+        },
+        {
+          "picture_id": 36,
+          "file": "036_happy.png",
+          "ticks": 2
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "ALERT",
+      "frames": [
+        {
+          "picture_id": 37,
+          "file": "037_alert.png",
+          "ticks": 3
+        },
+        {
+          "picture_id": 38,
+          "file": "038_alert.png",
+          "ticks": 3
+        },
+        {
+          "picture_id": 39,
+          "file": "039_alert.png",
+          "ticks": 3
+        },
+        {
+          "picture_id": 40,
+          "file": "040_alert.png",
+          "ticks": 3
+        },
+        {
+          "picture_id": 41,
+          "file": "041_alert.png",
+          "ticks": 3
+        },
+        {
+          "picture_id": 42,
+          "file": "042_alert.png",
+          "ticks": 3
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "ERROR",
+      "frames": [
+        {
+          "picture_id": 43,
+          "file": "043_error.png",
+          "ticks": 6
+        },
+        {
+          "picture_id": 44,
+          "file": "044_error.png",
+          "ticks": 6
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "SLEEP",
+      "frames": [
+        {
+          "picture_id": 45,
+          "file": "045_sleep.png",
+          "ticks": 5
+        },
+        {
+          "picture_id": 46,
+          "file": "046_sleep.png",
+          "ticks": 5
+        },
+        {
+          "picture_id": 47,
+          "file": "047_sleep.png",
+          "ticks": 5
+        },
+        {
+          "picture_id": 48,
+          "file": "048_sleep.png",
+          "ticks": 5
+        },
+        {
+          "picture_id": 49,
+          "file": "049_sleep.png",
+          "ticks": 5
+        },
+        {
+          "picture_id": 50,
+          "file": "050_sleep.png",
+          "ticks": 5
+        }
+      ]
+    }
+  ]
+}
