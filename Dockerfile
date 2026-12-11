@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY config ./config
+COPY ml/evidence/laboratorio ./ml/evidence/laboratorio
 COPY src ./src
 COPY public ./public
 COPY server/templates.js ./server/templates.js
@@ -22,7 +23,7 @@ COPY --from=frontend /app/node_modules ./node_modules
 COPY --from=frontend /app/dist ./dist
 COPY package.json ./
 COPY server ./server
-COPY src/environment.js src/sensors.js ./src/
+COPY src/environment.js src/sensors.js src/research.js ./src/
 COPY ml ./ml
 COPY config ./config
 COPY scripts/setup-auth.js ./scripts/setup-auth.js
